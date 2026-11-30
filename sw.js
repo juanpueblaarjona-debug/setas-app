@@ -1,5 +1,5 @@
 // Guarda la portada (guía de campo) para que funcione sin cobertura.
-const C = 'setas-v1';
+const C = 'setas-v2';
 const FILES = ['./', './index.html', './mapa.html', './especie.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))); self.clients.claim(); });
