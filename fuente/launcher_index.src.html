@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<title>Setas de campo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1411);--ink:light-dark(#17201a,#e7ede9);--mute:light-dark(#56645a,#9fb0a5);--forest:#1f4d3a;--soft:light-dark(#eef3ef,#17201b);--line:light-dark(#d8e1da,#2a362f)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--forest);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;display:flex;gap:14px;align-items:center}
+header img{width:56px;height:56px;border-radius:14px}
+h1{margin:0;font-size:26px;line-height:1.1}h2{font-size:20px;margin:22px 0 8px}
+main{max-width:720px;margin:0 auto;padding:8px 18px 40px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;font-weight:700;font-size:17px;text-decoration:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);margin:10px 0;cursor:pointer;width:100%}
+.btn.pri{background:var(--forest);color:#fff;border-color:var(--forest)}
+.box{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft);margin:12px 0}
+.warn{border-color:#e9b9b1;background:light-dark(#fff3f1,#2a1512)}
+.m{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.m b{font-style:italic}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:#1a1a1a;color:#fff;margin-left:6px;font-style:normal}
+.tag.t{background:#fbdcd8;color:#8e1d12}
+.mute{color:var(--mute);font-size:14px}
+li{margin:4px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt=""><div><h1>Setas de campo</h1><div id="estado" style="opacity:.9">Comprobando conexión…</div></div></header>
+<main>
+  <div id="panel" hidden>
+    <button class="btn pri" id="instalar" hidden>Instalar como aplicación</button>
+    <a class="btn pri" id="abrir" href="#">Abrir la aplicación</a>
+    <a class="btn" href="mapa.html">Mapa con satélite (y mi posición)</a>
+    <p class="mute">La aplicación vive en Claude: allí se guardan los hallazgos, se identifican y se archivan en Drive. Este lanzador le da icono propio y, sin cobertura, abre la guía de campo de abajo.</p>
+  </div>
+  <div id="offline" hidden>
+    <div class="box warn"><b>Sin cobertura.</b> Haz las fotos con la cámara normal del móvil, con la ubicación activada. Cuando vuelvas a tener red, súbelas en «Fotos del campo» y la app sacará la fecha y el sitio de cada foto.</div>
+    <button class="btn pri" id="reintentar">Reintentar conexión</button>
+  </div>
+
+  <h2>Qué fotografiar de cada seta</h2>
+  <ol>
+    <li>Sombrero desde arriba.</li>
+    <li>Debajo: láminas, poros, pliegues o aguijones.</li>
+    <li>Pie entero con la base. Escarba: la volva suele estar enterrada.</li>
+    <li>Corte longitudinal (¿cambia de color? ¿suelta látex?).</li>
+    <li>El sitio: árbol, suelo o madera.</li>
+    <li>Huele la seta y anótalo (harina, anís, rábano, tinta…).</li>
+  </ol>
+  <p class="mute">Para separar ejemplares: haz las fotos de cada seta seguidas y deja una foto del suelo entre una y otra.</p>
+
+  <h2>Reglas que no se saltan</h2>
+  <ul>
+    <li>Seta blanca con láminas blancas, anillo y volva: no se come sin un experto delante.</li>
+    <li>«Parasol» de menos de 10 cm: fuera, puede ser una lepiota mortal.</li>
+    <li>Naranja, en matas, sobre olivo o encina: Omphalotus, tóxica.</li>
+    <li>Gurumelo en primavera: comparte sitio con Amanita verna, mortal.</li>
+    <li>No hay trucos caseros que distingan una tóxica.</li>
+    <li>Nunca mezcles una dudosa con las buenas en la cesta.</li>
+  </ul>
+
+  <h2>Mortales y tóxicas más peligrosas</h2>
+  <div id="peligro">/*PELIGRO*/</div>
+
+  <div class="box"><b>Si alguien ha comido setas y se encuentra mal:</b> 112. Servicio de Información Toxicológica, 24 h: <b>91 562 04 20</b>. Guarda restos de las setas en papel, no en plástico. Los síntomas de las mortales pueden tardar de 6 a 24 horas.</div>
+</main>
+<script>
+const APP = 'https://claude.ai/artifact/VXTytU2cRmpvqbZtV9JqTZ';
+document.getElementById('abrir').href = APP;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const instalada = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+const est = document.getElementById('estado');
+async function hayRed(){
+  if (!navigator.onLine) return false;
+  try {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), 4500);
+    await fetch('https://claude.ai/favicon.ico?x=' + Date.now(), {mode:'no-cors', cache:'no-store', signal:c.signal});
+    clearTimeout(t); return true;
+  } catch(e){ return false; }
+}
+async function arrancar(){
+  est.textContent = 'Comprobando conexión…';
+  const red = await hayRed();
+  document.getElementById('offline').hidden = red;
+  if (red && instalada){ est.textContent = 'Abriendo…'; location.replace(APP); return; }
+  document.getElementById('panel').hidden = !red;
+  est.textContent = red ? (instalada ? 'Lista' : 'Instálala una vez y tendrás la app con su icono.') : 'Modo sin cobertura: guía de campo';
+}
+document.getElementById('reintentar').onclick = arrancar;
+let aviso = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; const b = document.getElementById('instalar'); b.hidden = false; b.onclick = async () => { aviso.prompt(); await aviso.userChoice; aviso = null; b.hidden = true; }; });
+addEventListener('appinstalled', () => { est.textContent = 'Instalada. Ábrela desde su icono.'; document.getElementById('instalar').hidden = true; });
+arrancar();
+</script>
+</body>
+</html>

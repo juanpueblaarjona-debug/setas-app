@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<title>Mapa de setas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+html,body{margin:0;height:100%;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#map{position:absolute;inset:0}
+.bar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:1000;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.bar>*{pointer-events:auto}
+.b{background:#1f4d3a;color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.b.w{background:#fff;color:#17201a}
+#pick{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:1000;background:#fff;color:#17201a;border-radius:14px;padding:12px 14px;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+#pick b{font-size:17px}
+.pop b{font-size:15px}.pop a{display:inline-block;margin-top:6px;margin-right:10px}
+.dot{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.leaflet-control-layers{font-size:14px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="bar"><a class="b w" href="./">← Inicio</a><button class="b" id="yo">Mi posición</button></div>
+<div id="pick" hidden></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+{
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col = {verde:'#2f8f5b', ambar:'#d69a05', rojo:'#c62828', gris:'#8a958d', mortal:'#111111'};
+const txt = {verde:'Identificación fiable', ambar:'Sin confirmar', rojo:'Tóxica o no identificada', gris:'Sin identificar', mortal:'Mortal'};
+const map = L.map('map', {zoomControl:false}).setView([37.6, -4.6], 8);
+L.control.zoom({position:'bottomright'}).addTo(map);
+const capas = {
+  'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Imágenes © Esri'}),
+  'Topográfico': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom:17, attribution:'© OpenTopoMap, © OpenStreetMap'}),
+  'Callejero': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'})
+};
+capas['Satélite'].addTo(map);
+L.control.layers(capas, null, {position:'topright'}).addTo(map);
+const icono = c => L.divIcon({className:'', html:`<div class="dot" style="background:${c}"></div>`, iconSize:[16,16], iconAnchor:[8,8]});
+const h = decodeURIComponent(location.hash.slice(1));
+const pick = document.getElementById('pick');
+if (h === 'elegir'){
+  pick.hidden = false;
+  pick.innerHTML = 'Toca el mapa donde salió la seta.';
+  let m = null;
+  map.on('click', e => {
+    const s = e.latlng.lat.toFixed(6) + ', ' + e.latlng.lng.toFixed(6);
+    if (m) m.setLatLng(e.latlng); else m = L.marker(e.latlng).addTo(map);
+    pick.innerHTML = `<b>${s}</b><br><button class="b" id="cp" style="margin-top:8px">Copiar coordenadas</button> <span id="ok"></span><div style="margin-top:6px">Pégalas en el hallazgo, en «Coordenadas a mano».</div>`;
+    document.getElementById('cp').onclick = () => navigator.clipboard.writeText(s).then(() => document.getElementById('ok').textContent = 'Copiadas').catch(() => document.getElementById('ok').textContent = 'Cópialas a mano');
+  });
+} else {
+  let pts = [];
+  try { pts = JSON.parse(h || '[]'); } catch(e) {}
+  pts = Array.isArray(pts) ? pts.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])) : [];
+  const grupo = L.featureGroup().addTo(map);
+  pts.forEach(([lat, lon, nombre, fecha, nivel]) => {
+    L.marker([lat, lon], {icon:icono(col[nivel] || col.gris)}).addTo(grupo)
+     .bindPopup(`<div class="pop"><b>${esc(nombre)}</b><br>${esc(fecha)} · ${esc(txt[nivel] || '')}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}" target="_blank" rel="noopener">Cómo llegar</a><a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" rel="noopener">Google Maps</a></div>`);
+  });
+  if (pts.length) map.fitBounds(grupo.getBounds().pad(0.3), {maxZoom:15});
+  else { pick.hidden = false; pick.textContent = 'No hay puntos en este enlace. Ábrelo desde la pestaña Mapa de la aplicación.'; }
+}
+let yo = null;
+document.getElementById('yo').onclick = () => {
+  if (!navigator.geolocation){ alert('Este navegador no da la posición.'); return; }
+  navigator.geolocation.getCurrentPosition(p => {
+    const ll = [p.coords.latitude, p.coords.longitude];
+    if (yo) yo.setLatLng(ll); else yo = L.circleMarker(ll, {radius:9, color:'#fff', weight:3, fillColor:'#1a73e8', fillOpacity:1}).addTo(map).bindPopup('Estás aquí');
+    map.setView(ll, Math.max(map.getZoom(), 15));
+  }, () => alert('No se pudo obtener tu posición. Revisa el permiso de ubicación.'), {enableHighAccuracy:true, timeout:15000});
+};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Setas de campo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cuaderno de campo de un micólogo, sobrio y preciso; la seguridad manda sobre el adorno.
+   IDEA: la ficha de herbario: foto, nombre científico, semáforo y rasgos clave, una por hallazgo.
+   PICTURE: la propia herramienta: botones de cámara grandes arriba y las fichas con su foto y semáforo.
+   COLOUR and TYPE: verde bosque dominante, blanco, acento rojo amanita solo para peligro; Fraunces en títulos, Source Sans 3 en texto.
+   LAYOUT: una columna móvil con barra inferior de pestañas; en escritorio, columna central de 860 px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1411);--soft:light-dark(#eef3ef,#17201b);--line:light-dark(#d8e1da,#2a362f);
+--ink:light-dark(#17201a,#e7ede9);--mute:light-dark(#56645a,#9fb0a5);--forest:light-dark(#1f4d3a,#7cc49d);
+--forestInk:light-dark(#ffffff,#0e1411);--red:light-dark(#c4321f,#ff7a63);
+--ok:#2f8f5b;--warn:#d69a05;--bad:#c62828;--dead:#111;--gray:#8a958d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:22px}h3{font-size:18px}
+a{color:var(--forest)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header.top{background:var(--forest);color:var(--forestInk);padding:calc(14px + env(safe-area-inset-top)) 0 18px}
+header.top p{margin:4px 0 0;opacity:.85;font-size:15px}
+.view{display:none;padding:16px 0 24px}.view.on{display:block}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.tabs button{background:none;border:0;color:var(--mute);font:600 13px "Source Sans 3",sans-serif;padding:8px 0 10px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--forest)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 16px "Source Sans 3",sans-serif;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--forest);color:var(--forestInk);border-color:var(--forest)}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
+.cam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:8px}
+.cam label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;border-radius:18px;background:var(--forest);color:var(--forestInk);font:700 18px "Source Sans 3",sans-serif;cursor:pointer;text-align:center;padding:12px}
+.cam label.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.cam svg{width:40px;height:40px}
+.cam input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 18px}
+.list{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--bg);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.card img,.card .ph{width:84px;height:84px;object-fit:cover;border-radius:10px;background:var(--soft)}
+.card .t{font-weight:700;font-size:17px}
+.card .s{color:var(--mute);font-size:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:6px;flex:none}
+.n-verde{background:var(--ok)}.n-ambar{background:var(--warn)}.n-rojo{background:var(--bad)}.n-gris{background:var(--gray)}.n-mortal{background:var(--dead);box-shadow:0 0 0 2px var(--bad)}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;display:none;padding-bottom:40px}
+.sheet.on{display:block}
+.sheet .bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;z-index:2}
+.sheet .bar h2{flex:1;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec{margin:18px 0}
+.sec>h3{margin-bottom:8px}
+.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.photos img{height:180px;width:auto;max-width:80vw;border-radius:12px;scroll-snap-align:start;flex:none;object-fit:cover;background:var(--soft)}
+.photos .add{flex:none;width:120px;height:180px;border:2px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mute);cursor:pointer;font-weight:600;text-align:center}
+.sem{border-radius:18px;padding:16px;color:#fff;display:grid;gap:4px}
+.sem.verde{background:var(--ok)}.sem.ambar{background:var(--warn);color:#1b1500}.sem.rojo{background:var(--bad)}.sem.gris{background:var(--gray)}.sem.mortal{background:var(--dead)}
+.sem .big{font:700 26px Fraunces,Georgia,serif;line-height:1.1}
+.sem .pct{font:700 44px "Source Sans 3",sans-serif;line-height:1}
+.sem .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sem i{font-style:italic}
+.why{margin:10px 0 0;padding-left:18px;font-size:15px}
+.cand{display:grid;gap:6px}
+.cand .r{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px;align-items:center}
+.cand .b{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;grid-column:1/-1}
+.cand .b span{display:block;height:100%}
+.cand .p{text-align:right;font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.e-excelente,.e-comestible{background:#dff1e6;color:#185c36}.e-precaucion{background:#fbefc8;color:#6b4d00}.e-sin_valor{background:#e7eae8;color:#3f4a43}.e-toxica{background:#fbdcd8;color:#8e1d12}.e-mortal{background:#1a1a1a;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 12px;min-height:40px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer}
+.chip.on{background:var(--forest);color:var(--forestInk);border-color:var(--forest)}
+.field{display:grid;gap:4px;margin:10px 0}
+.field>span{font-weight:700;font-size:14px;color:var(--mute)}
+input[type=text],input[type=search],select,textarea{width:100%;font:16px "Source Sans 3",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:96px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--forest)}
+.box{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft)}
+.box.warn{border-color:#e9b9b1;background:light-dark(#fff3f1,#2a1512)}
+.rowb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mapbox{position:relative;height:min(62vh,520px);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:light-dark(#e9f1f4,#121c20)}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;max-width:92vw;font-weight:600;display:none}
+.busy{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+.busy div{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px 22px;max-width:360px;font-weight:600}
+.sos{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;font-size:15px;color:var(--mute)}
+.sos b{color:var(--ink);white-space:nowrap}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+dl.ficha{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;margin:0}
+dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:0}
+@media(max-width:600px){h1{font-size:26px}dl.ficha{grid-template-columns:minmax(0,1fr)}dl.ficha dt{margin-top:6px}.sem .pct{font-size:38px}}
+@media(prefers-reduced-motion:no-preference){.sheet.on{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><h1>Setas de campo</h1><p id="sub">Hallazgos, identificación y mapa de dónde salen</p></div></header>
+
+<main class="wrap">
+<section class="view on" id="v-hallazgos">
+  <div class="cam">
+    <label><input type="file" accept="image/*" capture="environment" id="inCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Hacer foto</label>
+    <label class="alt"><input type="file" accept="image/*" multiple id="inGal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Fotos del campo</label>
+  </div>
+  <p class="hint">Un hallazgo es una seta: sube juntas sus fotos (sombrero, láminas o poros, pie entero con la base, corte y el sitio). La fecha y el lugar se sacan de la propia foto si la cámara guardó la ubicación.</p>
+  <div id="status" class="hint" hidden></div>
+  <div class="list" id="lista"></div>
+</section>
+
+<section class="view" id="v-mapa">
+  <h2>Dónde las hemos cogido</h2>
+  <p class="hint" id="mapaInfo">Cada punto es un hallazgo con coordenadas; toca uno para abrirlo.</p>
+  <div class="mapbox"><svg id="mapa"></svg></div>
+  <div class="rowb">
+    <a class="btn pri" id="satLink" href="#" target="_blank" rel="noopener">Mapa con satélite y caminos</a>
+    <button class="btn" id="kmlBtn">Actualizar el mapa en Drive</button>
+  </div>
+  <p class="hint small">El mapa con satélite se abre en la aplicación instalada (GitHub) y lleva los puntos en el propio enlace. En Drive queda «Mapa de setas.kml», que se abre en Google Earth o Google My Maps.</p>
+</section>
+
+<section class="view" id="v-catalogo">
+  <h2>Catálogo</h2>
+  <p class="hint">Especies de referencia de la Península, con prioridad para Andalucía. La comestibilidad que muestra cada hallazgo sale de esta ficha.</p>
+  <input type="search" id="q" placeholder="Buscar por nombre común o científico">
+  <div class="chips" id="filtros" style="margin:12px 0"></div>
+  <div class="list" id="catLista"></div>
+</section>
+
+<section class="view" id="v-guia">
+  <h2>Guía de uso y seguridad</h2>
+  <div class="sec"><h3>Qué fotografiar</h3>
+  <ol><li>El sombrero desde arriba, con luz natural.</li><li>Debajo del sombrero: láminas, poros, pliegues o aguijones.</li><li>El pie entero, sacando la seta con la base. Escarba con cuidado: la volva suele quedar enterrada.</li><li>Un corte longitudinal, para ver la carne y si cambia de color.</li><li>El sitio: árbol cercano, suelo o madera donde crece.</li><li>Si puedes, la esporada (sombrero boca abajo sobre papel blanco y negro unas horas).</li></ol>
+  <p class="small muted">Activa en la cámara del móvil la opción de guardar la ubicación: así cada foto trae sus coordenadas aunque no haya cobertura.</p></div>
+  <div class="sec"><h3>Cómo se lee el semáforo</h3>
+  <p><span class="dot n-verde"></span><b>Verde.</b> Identificación fiable (90 % o más) de una especie comestible, con fotos de láminas, pie y base, sin candidatas tóxicas y con las comprobaciones en mano marcadas. Aun así, confírmala en mano antes de comer.</p>
+  <p><span class="dot n-ambar"></span><b>Ámbar.</b> Probable, pero falta algo: fiabilidad menor del 90 %, faltan fotos, quedan comprobaciones o la especie tiene reservas.</p>
+  <p><span class="dot n-rojo"></span><b>Rojo.</b> Tóxica, no identificada (menos del 50 %) o con una confusión mortal plausible.</p>
+  <p><span class="dot n-mortal"></span><b>Negro.</b> Especie mortal.</p>
+  <p class="small muted">Las reglas son fijas y no dependen de la respuesta de cada identificación: la comestibilidad sale siempre de la ficha del catálogo cuando la especie está en él.</p></div>
+  <div class="sec"><h3>Reglas que no se saltan</h3>
+  <ul><li>Ninguna seta blanca con láminas blancas, anillo y volva se come sin un experto delante.</li><li>Todo «parasol» de menos de 10 cm se descarta: puede ser una lepiota mortal.</li><li>Las setas naranjas en matas sobre olivo o encina son Omphalotus, no rebozuelos.</li><li>No hay trucos caseros (ajo, plata, mordiscos de animales) que distingan una tóxica.</li><li>Nunca mezcles en la cesta una dudosa con las buenas.</li></ul></div>
+  <div class="sec"><h3>Comprobar en otras webs</h3>
+  <p>Cada ficha enlaza a fotos de referencia publicadas en iNaturalist con licencia abierta. Para una segunda opinión independiente, sube las fotos a <a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">iNaturalist</a>, que propone especie con su propio reconocimiento y la revisa su comunidad.</p></div>
+  <div class="sec"><h3>La aplicación en el móvil</h3>
+  <p>Instálala desde <a id="ghLink" href="#" target="_blank" rel="noopener">el lanzador</a> con Chrome: «Instalar aplicación». Sin cobertura, el icono abre una guía de campo que funciona sin conexión.</p></div>
+</section>
+<div class="sos" id="sos"><b>Si alguien ha comido setas y se encuentra mal:</b> llama al <b>112</b>. Servicio de Información Toxicológica, 24 h: <b>91 562 04 20</b>. Guarda los restos de las setas en papel, no en plástico.</div>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button class="on" data-v="hallazgos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 6 0 0 1 18 0z"/><path d="M10 12v6a2 2 0 0 0 4 0v-6"/></svg>Hallazgos</button>
+  <button data-v="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</button>
+  <button data-v="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Catálogo</button>
+  <button data-v="guia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Guía</button>
+</nav>
+
+<div class="sheet" id="det"></div>
+<div class="sheet" id="esp"></div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div id="busyTxt">Trabajando…</div></div>
+
+<script>
+{
+const CAT = /*CATALOGO*/;
+const CATM = Object.fromEntries(CAT.map(s => [s.id, s]));
+const SETAS = "1T8q6iKauxd2iGSN28dwYn51pjVRQbwjr";
+const GH = "https://juanpueblaarjona-debug.github.io/setas-app/";
+const APP_URL = "/*APP_URL*/";
+const ED = {excelente:"Comestible excelente",comestible:"Comestible",precaucion:"Con reservas",sin_valor:"Sin interés",toxica:"Tóxica",mortal:"Mortal"};
+const HIM = {laminas:"Láminas",poros:"Poros",pliegues:"Pliegues",aguijones:"Aguijones",otro:"Otra forma"};
+const OBS = [
+ ["habitat","Hábitat",["Encinar","Alcornocal","Pinar","Castañar","Robledal","Eucaliptal","Olivar","Pradera","Jaral","Ribera","Dunas","Jardín"],true],
+ ["sustrato","Crece sobre",["Suelo","Madera","Musgo","Hojarasca","Estiércol"]],
+ ["himenio","Bajo el sombrero",["Láminas","Poros","Pliegues","Aguijones"]],
+ ["anillo","Anillo",["Sí","No","No sé"]],
+ ["volva","Volva en la base",["Sí","No","No sé"]],
+ ["esporada","Esporada",["Blanca","Crema","Rosa","Parda","Negra","Verdosa","No la tengo"]],
+ ["olor","Olor",["Harina","Anís","Afrutado","Rábano","Fenol o tinta","Desagradable","Ninguno"]],
+ ["corte","Al cortar",["No cambia","Azulea","Enrojece","Amarillea","Suelta látex"]]
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtF = iso => { try { return new Date(iso).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}); } catch(e){ return ""; } };
+const blobUrl = id => "/_blob/" + encodeURIComponent(id);
+const okUrl = u => typeof u === "string" && u.startsWith("https://") ? u : null;
+
+let db = null, sample = null, assets = null, mcp = null, dict = null, imgOK = false, maxImgs = 4;
+let H = [], curId = null, cfg = {};
+const blobs = new Map(), chains = new Map();
+
+function toast(t, ms = 3200){ const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", ms); }
+function busy(t){ const b = $("#busy"); if (t){ $("#busyTxt").textContent = t; b.style.display = "flex"; } else b.style.display = "none"; }
+function status(t){ const s = $("#status"); s.hidden = !t; s.textContent = t || ""; }
+
+/* ---------- Pestañas ---------- */
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + b.dataset.v));
+  if (b.dataset.v === "mapa") pintarMapa();
+  window.scrollTo(0, 0);
+});
+$("#ghLink").href = GH;
+
+/* ---------- EXIF: fecha y GPS ---------- */
+function leerExif(buf){
+  try {
+    const v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o < v.byteLength - 4){
+      const m = v.getUint16(o);
+      if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) return tiff(v, o + 10);
+      if ((m & 0xFF00) !== 0xFF00) break;
+      o += 2 + v.getUint16(o + 2);
+    }
+  } catch(e) {}
+  return null;
+}
+function tiff(v, t){
+  const le = v.getUint16(t) === 0x4949;
+  const g16 = p => v.getUint16(p, le), g32 = p => v.getUint32(p, le);
+  const ifd = p => { const n = g16(p), out = {}; for (let i = 0; i < n; i++){ const e = p + 2 + i * 12; out[g16(e)] = {type:g16(e + 2), count:g32(e + 4), vo:e + 8}; } return out; };
+  const size = {1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+  const ptr = en => (size[en.type] || 1) * en.count > 4 ? t + g32(en.vo) : en.vo;
+  const ascii = en => { let s = "", p = ptr(en); for (let i = 0; i < en.count - 1; i++) s += String.fromCharCode(v.getUint8(p + i)); return s; };
+  const rat = (en, i) => { const p = ptr(en) + i * 8; const d = g32(p + 4); return d ? g32(p) / d : 0; };
+  const res = {};
+  const i0 = ifd(t + g32(t + 4));
+  let fecha = i0[0x0132] ? ascii(i0[0x0132]) : null;
+  if (i0[0x8769]){ const ex = ifd(t + g32(i0[0x8769].vo)); if (ex[0x9003]) fecha = ascii(ex[0x9003]); }
+  if (fecha && /^\d{4}:\d\d:\d\d \d\d:\d\d/.test(fecha)){ const [d, h] = fecha.split(" "); const dt = new Date(d.replace(/:/g, "-") + "T" + h); if (!isNaN(dt)) res.fecha = dt.toISOString(); }
+  if (i0[0x8825]){
+    const g = ifd(t + g32(i0[0x8825].vo));
+    if (g[2] && g[4]){
+      const dms = en => rat(en, 0) + rat(en, 1) / 60 + rat(en, 2) / 3600;
+      let lat = dms(g[2]), lon = dms(g[4]);
+      if (g[1] && ascii(g[1]) === "S") lat = -lat;
+      if (g[3] && ascii(g[3]) === "W") lon = -lon;
+      if (lat || lon){ res.lat = +lat.toFixed(6); res.lon = +lon.toFixed(6); }
+    }
+  }
+  return res;
+}
+
+/* ---------- Imágenes ---------- */
+async function reducir(file, max = 1600, q = .85){
+  let src;
+  try { src = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+  catch(e){ src = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); }); }
+  const w0 = src.width, h0 = src.height, k = Math.min(1, max / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", q));
+  return {blob, w:c.width, h:c.height};
+}
+async function getBlob(f){
+  if (blobs.has(f.id)) return blobs.get(f.id);
+  const r = await fetch(blobUrl(f.id)); if (!r.ok) throw new Error("foto");
+  const b = await r.blob(); blobs.set(f.id, b); return b;
+}
+const b64 = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(blob); });
+
+async function subirFotos(files){
+  const out = []; let meta = {};
+  let i = 0;
+  for (const f of files){
+    i++; busy(`Preparando foto ${i} de ${files.length}…`);
+    const ex = leerExif(await f.arrayBuffer()) || {};
+    if (!meta.fecha && ex.fecha) meta.fecha = ex.fecha;
+    if (meta.lat == null && ex.lat != null){ meta.lat = ex.lat; meta.lon = ex.lon; }
+    const r = await reducir(f);
+    const up = await assets.upload(r.blob);
+    blobs.set(up.id, r.blob);
+    out.push({id:up.id, w:r.w, h:r.h});
+  }
+  return {fotos:out, meta};
+}
+
+/* ---------- Datos ---------- */
+const ref = id => db.collection("hallazgos").doc(id);
+function guardar(id, patch){
+  const prev = chains.get(id) || Promise.resolve();
+  const p = prev.then(() => ref(id).update({...patch, actualizado:new Date().toISOString()})).catch(e => { toast(e?.code === "quota_exceeded" ? "La base de datos está llena." : "No se pudo guardar el cambio."); });
+  chains.set(id, p); return p;
+}
+const get = id => H.find(h => h.id === id);
+
+async function nuevo(files){
+  if (!files.length) return;
+  if (!db || !assets){ toast("En esta vista no se pueden guardar fotos. Abre la aplicación con tu cuenta de Claude."); return; }
+  try {
+    const {fotos, meta} = await subirFotos(files);
+    const id = "h" + Date.now().toString(36);
+    const ahora = new Date().toISOString();
+    await ref(id).set({creado:ahora, actualizado:ahora, fecha:meta.fecha || ahora, lat:meta.lat ?? null, lon:meta.lon ?? null, gps:meta.lat != null ? "foto" : null, lugar:"", fotos, obs:{}, notas:"", ident:null, verif:{}, estado:"abierta", especieFinal:null, drive:null});
+    busy(); abrir(id);
+    if (meta.lat == null) toast("Las fotos no traían ubicación: puedes ponerla a mano en el hallazgo.", 4500);
+  } catch(e){ busy(); toast("No se pudieron subir las fotos."); }
+}
+$("#inCam").onchange = e => { nuevo([...e.target.files]); e.target.value = ""; };
+$("#inGal").onchange = e => { nuevo([...e.target.files]); e.target.value = ""; };
+
+/* ---------- Semáforo ---------- */
+const edDe = c => (c && c.id && CATM[c.id]) ? CATM[c.id].e : (c?.comestibilidad || "");
+const nombreDe = c => c ? ((c.id && CATM[c.id]) ? CATM[c.id].n : (c.nombre || "")) : "";
+const comunDe = c => c ? ((c.id && CATM[c.id]) ? CATM[c.id].c.split(",")[0] : (c.comun || "")) : "";
+function evaluar(h){
+  const r = {nivel:"gris", titulo:"Sin identificar", pct:null, top:null, ed:"", motivos:[]};
+  if (h.estado === "descartada"){ r.titulo = "Descartada"; return r; }
+  if (h.estado === "micologo" && h.especieFinal && CATM[h.especieFinal]){
+    const s = CATM[h.especieFinal]; r.top = {id:s.id}; r.ed = s.e;
+    r.nivel = s.e === "mortal" ? "mortal" : ["toxica"].includes(s.e) ? "rojo" : ["excelente","comestible"].includes(s.e) ? "verde" : "ambar";
+    r.titulo = "Confirmada por micólogo"; return r;
+  }
+  const id = h.ident; if (!id || !Array.isArray(id.candidatos) || !id.candidatos.length) return r;
+  const c = id.candidatos, top = c[0]; r.top = top; r.pct = Math.round(+top.prob || 0); r.ed = edDe(top);
+  const peligrosas = c.slice(1).filter(x => ["mortal","toxica"].includes(edDe(x)) && (+x.prob || 0) >= 5);
+  if (r.pct < 50){ r.nivel = "rojo"; r.titulo = "No identificada con fiabilidad"; return r; }
+  if (r.ed === "mortal"){ r.nivel = "mortal"; r.titulo = "Mortal"; return r; }
+  if (r.ed === "toxica"){ r.nivel = "rojo"; r.titulo = "Tóxica"; return r; }
+  if (peligrosas.some(x => edDe(x) === "mortal" && (+x.prob || 0) >= 10)){ r.nivel = "rojo"; r.titulo = "Posible confusión mortal"; r.motivos.push("Una candidata mortal tiene una probabilidad del 10 % o más."); return r; }
+  if (r.ed === "sin_valor"){ r.nivel = "ambar"; r.titulo = "Sin interés culinario"; return r; }
+  const v = id.vistas || {}, ficha = top.id && CATM[top.id];
+  const confMortal = ficha ? ficha.x.some(x => CATM[x]?.e === "mortal") : true;
+  const necesitaBase = confMortal || /^amanita/i.test(nombreDe(top));
+  if (r.pct < 90) r.motivos.push(`La fiabilidad es del ${r.pct} %; para verde hace falta el 90 %.`);
+  if (!v.himenio) r.motivos.push("Falta una foto de las láminas, poros o pliegues.");
+  if (!v.pie) r.motivos.push("Falta una foto del pie completo.");
+  if (necesitaBase && !v.base_volva) r.motivos.push("Falta una foto de la base del pie desenterrada (volva).");
+  peligrosas.forEach(x => r.motivos.push(`${nombreDe(x)} (${ED[edDe(x)].toLowerCase()}) sigue en un ${Math.round(x.prob)} %.`));
+  if (!ficha) r.motivos.push("La especie no está en el catálogo: la comestibilidad no sale de una ficha contrastada.");
+  if (r.ed === "precaucion") r.motivos.push("Es una especie con reservas: lee la ficha.");
+  const ver = Array.isArray(id.verificar) ? id.verificar : [];
+  const done = h.estado === "confirmada";
+  const pend = ver.filter((_, i) => !(h.verif || {})[i]);
+  if (!done && pend.length) r.motivos.push(`Quedan ${pend.length} comprobaciones en mano por marcar.`);
+  if (!r.motivos.length){ r.nivel = "verde"; r.titulo = "Identificación fiable"; }
+  else { r.nivel = "ambar"; r.titulo = r.ed === "precaucion" ? "Comestible con reservas" : "Probable, sin confirmar"; }
+  return r;
+}
+
+/* ---------- Lista ---------- */
+function tituloDe(h){ const e = evaluar(h); return e.top ? (comunDe(e.top) || nombreDe(e.top)) : "Sin identificar"; }
+function pintarLista(){
+  const el = $("#lista");
+  if (!db){ el.innerHTML = `<div class="empty">Para guardar hallazgos abre la aplicación con tu cuenta de Claude.</div>`; return; }
+  if (!H.length){ el.innerHTML = `<div class="empty">Todavía no hay hallazgos. Haz una foto o sube las del campo.</div>`; return; }
+  el.innerHTML = H.map(h => {
+    const e = evaluar(h), f = h.fotos?.[0];
+    const sub = [fmtF(h.fecha), h.lugar].filter(Boolean).join(" · ");
+    return `<button class="card" data-id="${esc(h.id)}">${f ? `<img alt="" loading="lazy" src="${blobUrl(f.id)}">` : `<div class="ph"></div>`}
+      <div><div class="t"><span class="dot n-${e.nivel}"></span>${esc(tituloDe(h))}${e.pct != null ? ` <span class="muted">${e.pct} %</span>` : ""}</div>
+      <div class="s">${e.top ? `<i>${esc(nombreDe(e.top))}</i> · ` : ""}${esc(e.titulo)}</div><div class="s">${esc(sub)}${h.lat != null ? " · con ubicación" : ""}</div></div></button>`;
+  }).join("");
+}
+$("#lista").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) abrir(c.dataset.id); });
+
+/* ---------- Detalle ---------- */
+function abrir(id, n = 0){ const h = get(id); if (!h){ if (n < 15) setTimeout(() => abrir(id, n + 1), 300); return; } curId = id; pintarDetalle(true); $("#det").classList.add("on"); $("#det").scrollTop = 0; }
+function cerrar(){ curId = null; $("#det").classList.remove("on"); }
+
+function pintarDetalle(full){
+  const h = get(curId); if (!h) return;
+  const el = $("#det");
+  if (full){
+    el.innerHTML = `<div class="bar"><button class="btn" id="dBack" aria-label="Volver">←</button><h2 id="dTit"></h2></div>
+    <div class="wrap">
+      <div class="sec"><div class="photos" id="dFotos"></div></div>
+      <div class="sec" id="dRes"></div>
+      <div class="sec"><h3>Dónde y cuándo</h3><div id="dLoc"></div>
+        <label class="field"><span>Paraje o referencia</span><input type="text" id="dLugar" placeholder="Por ejemplo, Sierra de Hornachuelos, junto al arroyo"></label>
+        <label class="field"><span>Coordenadas a mano (pega «37.88, -4.77» o un enlace de Google Maps)</span><input type="text" id="dCoord" inputmode="text"></label>
+        <a class="small" href="${GH}mapa.html#elegir" target="_blank" rel="noopener">Buscar el punto en el mapa con satélite y copiar sus coordenadas</a>
+      </div>
+      <div class="sec"><h3>Lo que ves en mano</h3><p class="hint" style="margin-top:0">Opcional, pero mejora mucho la identificación.</p><div id="dObs"></div>
+        <label class="field"><span>Notas y respuestas a las preguntas</span><textarea id="dNotas" placeholder="Tamaño, color de la carne, sabor, lo que te llame la atención…"></textarea></label>
+        <button class="btn" id="dMic" hidden>🎙 Dictar</button>
+      </div>
+      <div class="sec"><h3>Estado</h3>
+        <label class="field"><span>Situación del hallazgo</span><select id="dEstado"><option value="abierta">Abierta</option><option value="confirmada">Confirmada en mano por mí</option><option value="micologo">Confirmada por un micólogo</option><option value="descartada">Descartada</option></select></label>
+        <label class="field" id="dFinalW"><span>Especie confirmada</span><select id="dFinal"></select></label>
+      </div>
+      <div class="sec" id="dDrive"></div>
+      <div class="rowb"><button class="btn danger" id="dDel">Borrar hallazgo</button></div>
+      <div class="sos"><b>Intoxicación:</b> 112 · Toxicología 24 h <b>91 562 04 20</b></div>
+    </div>`;
+    $("#dBack").onclick = cerrar;
+    $("#dLugar").value = h.lugar || "";
+    $("#dLugar").onchange = e => guardar(h.id, {lugar:e.target.value.trim()});
+    $("#dCoord").onchange = e => { const p = parseCoord(e.target.value); if (!p){ toast("No reconozco esas coordenadas."); return; } guardar(h.id, {lat:p[0], lon:p[1], gps:"manual"}); e.target.value = ""; toast("Ubicación guardada."); };
+    $("#dNotas").value = h.notas || "";
+    $("#dNotas").onchange = e => guardar(h.id, {notas:e.target.value});
+    $("#dObs").innerHTML = OBS.map(([k, t, ops, multi]) => `<div class="field"><span>${t}</span><div class="chips" data-k="${k}" data-m="${multi ? 1 : 0}">${ops.map(o => `<button class="chip" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`).join("");
+    pintarObs(h);
+    $("#dObs").onclick = e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      const box = b.parentElement, k = box.dataset.k, multi = box.dataset.m === "1", o = b.dataset.o;
+      const hh = get(curId), obs = {...(hh.obs || {})};
+      if (multi){ const s = new Set(obs[k] || []); s.has(o) ? s.delete(o) : s.add(o); obs[k] = [...s]; }
+      else obs[k] = obs[k] === o ? null : o;
+      hh.obs = obs; pintarObs(hh); guardar(hh.id, {obs});
+    };
+    $("#dEstado").value = h.estado || "abierta";
+    $("#dEstado").onchange = e => { const v = e.target.value; const patch = {estado:v}; const ev = evaluar(h); if ((v === "micologo" || v === "confirmada") && !h.especieFinal && ev.top?.id) patch.especieFinal = ev.top.id; guardar(h.id, patch); };
+    $("#dFinal").innerHTML = `<option value="">(sin fijar)</option>` + CAT.slice().sort((a, b) => a.n.localeCompare(b.n)).map(s => `<option value="${s.id}">${esc(s.n)} · ${esc(s.c.split(",")[0])}</option>`).join("");
+    $("#dFinal").value = h.especieFinal || "";
+    $("#dFinal").onchange = e => guardar(h.id, {especieFinal:e.target.value || null});
+    $("#dDel").onclick = () => borrar(h);
+    montarDictado();
+  }
+  $("#dTit").textContent = tituloDe(h);
+  $("#dFinalW").hidden = !["micologo","confirmada"].includes(h.estado);
+  pintarFotos(h); pintarRes(h); pintarLoc(h); pintarDrive(h);
+}
+function pintarObs(h){ document.querySelectorAll("#dObs .chips").forEach(box => { const v = (h.obs || {})[box.dataset.k]; box.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", Array.isArray(v) ? v.includes(c.dataset.o) : v === c.dataset.o)); }); }
+function pintarFotos(h){
+  $("#dFotos").innerHTML = (h.fotos || []).map(f => `<img alt="Foto del hallazgo" src="${blobUrl(f.id)}">`).join("") +
+    `<label class="add"><input type="file" accept="image/*" multiple hidden id="dAdd">＋<span>Añadir fotos</span></label>`;
+  $("#dAdd").onchange = async e => {
+    const files = [...e.target.files]; if (!files.length || !assets) return;
+    try { const {fotos, meta} = await subirFotos(files); const hh = get(curId); const patch = {fotos:[...(hh.fotos || []), ...fotos]}; if (hh.lat == null && meta.lat != null){ patch.lat = meta.lat; patch.lon = meta.lon; patch.gps = "foto"; } await guardar(hh.id, patch); busy(); toast("Fotos añadidas. Vuelve a identificar para tenerlas en cuenta."); }
+    catch(err){ busy(); toast("No se pudieron subir las fotos."); }
+  };
+}
+function pintarLoc(h){
+  const el = $("#dLoc");
+  const f = `<p style="margin:0 0 6px">${esc(fmtF(h.fecha))}</p>`;
+  if (h.lat == null){ el.innerHTML = f + `<p class="muted" style="margin:0">Sin coordenadas.</p>`; return; }
+  const g = `https://www.google.com/maps?q=${h.lat},${h.lon}`;
+  el.innerHTML = f + `<p style="margin:0">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} <span class="muted small">(${h.gps === "foto" ? "de la foto" : "puesta a mano"})</span></p>
+   <div class="rowb"><a class="btn" href="${g}" target="_blank" rel="noopener">Abrir en Google Maps</a><a class="btn" href="${GH}mapa.html#${enc([pt(h)])}" target="_blank" rel="noopener">Ver en el mapa satélite</a></div>`;
+}
+function pintarRes(h){
+  const el = $("#dRes"), e = evaluar(h), id = h.ident;
+  const puede = sample && imgOK;
+  const btn = `<button class="btn pri" id="dId" ${puede && h.fotos?.length ? "" : "disabled"}>${id ? "Volver a identificar con lo nuevo" : "Identificar"}</button>`;
+  if (!id && h.estado !== "micologo"){
+    el.innerHTML = `<div class="sem gris"><div class="big">Sin identificar</div><div>Cuando tengas las fotos, pulsa identificar. Tarda entre medio minuto y un minuto.</div></div><div class="rowb">${btn}</div>${puede ? "" : `<p class="hint">La identificación necesita abrir la aplicación en Claude y permitir que use Claude con imágenes.</p>`}`;
+    const b = $("#dId"); if (b) b.onclick = () => identificar(h.id); return;
+  }
+  const top = e.top, ficha = top?.id && CATM[top.id];
+  let html = `<div class="sem ${e.nivel}"><div class="row"><div><div class="big">${esc(e.titulo)}</div>
+    <div>${top ? `${esc(comunDe(top))} · <i>${esc(nombreDe(top))}</i>` : ""}</div>
+    <div>${e.ed ? esc(ED[e.ed] || e.ed) + (ficha ? " según la ficha" : " (estimado; no está en el catálogo)") : ""}</div></div>
+    ${e.pct != null ? `<div style="text-align:right"><div class="pct">${e.pct} %</div><div class="small">fiabilidad de la identificación</div></div>` : ""}</div>
+    ${e.nivel === "verde" ? `<div class="small">Confírmala en mano antes de consumirla.</div>` : ""}</div>`;
+  if (e.motivos.length && e.nivel !== "verde") html += `<ul class="why">${e.motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`;
+  html += `<div class="rowb">${ficha ? `<button class="btn" data-esp="${ficha.id}">Ver ficha de la especie</button>` : ""}${btn}</div>`;
+  if (id){
+    if (id.resumen) html += `<p>${esc(id.resumen)}</p>`;
+    html += `<div class="sec"><h3>Candidatas</h3><div class="cand">${(id.candidatos || []).map(c => { const ed = edDe(c), col = ed === "mortal" ? "var(--dead)" : ed === "toxica" ? "var(--bad)" : ed === "precaucion" || ed === "sin_valor" ? "var(--warn)" : "var(--ok)"; return `<div class="r"><div>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`} ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${esc(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div></div>`;
+    if (id.confusiones?.length) html += `<div class="sec box warn"><h3>Confusiones peligrosas que hay que descartar</h3>${id.confusiones.map(c => `<p style="margin:8px 0"><b>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}">${esc(nombreDe(c))}</a>` : esc(c.nombre)}</b> <span class="tag e-${c.gravedad === "mortal" ? "mortal" : "toxica"}">${esc(c.gravedad || "tóxica")}</span><br>${esc(c.como_descartar || "")}</p>`).join("")}</div>`;
+    if (id.verificar?.length) html += `<div class="sec"><h3>Comprueba en mano</h3>${id.verificar.map((t, i) => `<label class="check"><input type="checkbox" data-v="${i}" ${(h.verif || {})[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>`;
+    if (id.fotos_que_faltan?.length) html += `<div class="sec"><h3>Fotos que ayudarían</h3><ul>${id.fotos_que_faltan.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+    if (id.preguntas?.length) html += `<div class="sec"><h3>Preguntas</h3><ul>${id.preguntas.map(t => `<li>${esc(t)}</li>`).join("")}</ul><p class="hint">Contéstalas en las notas y vuelve a identificar.</p></div>`;
+    const tn = top ? encodeURIComponent(nombreDe(top).split(" / ")[0]) : "";
+    html += `<div class="sec"><h3>Segunda opinión</h3><div class="rowb">${tn ? `<a class="btn" href="${GH}especie.html#${tn}" target="_blank" rel="noopener">Fotos de referencia</a>` : ""}<a class="btn" href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">Subir a iNaturalist</a></div><p class="small muted">Identificado el ${esc(fmtF(id.fecha))}.</p></div>`;
+  }
+  el.innerHTML = html;
+  const b = $("#dId"); if (b) b.onclick = () => identificar(h.id);
+  el.querySelectorAll("[data-esp]").forEach(a => a.onclick = ev => { ev.preventDefault(); verEspecie(a.dataset.esp); });
+  el.querySelectorAll("input[data-v]").forEach(c => c.onchange = () => { const hh = get(curId); const verif = {...(hh.verif || {}), [c.dataset.v]:c.checked}; hh.verif = verif; pintarRes(hh); pintarLista(); guardar(hh.id, {verif}); });
+}
+function pintarDrive(h){
+  const d = h.drive, el = $("#dDrive");
+  el.innerHTML = `<h3>Archivo en Drive</h3>${d?.url && okUrl(d.url) ? `<p style="margin:4px 0">Archivado el ${esc(fmtF(d.fecha))}. <a href="${esc(d.url)}" target="_blank" rel="noopener">Abrir la carpeta</a>${d.fichaUrl && okUrl(d.fichaUrl) ? ` · <a href="${esc(d.fichaUrl)}" target="_blank" rel="noopener">Ficha PDF</a>` : ""}</p>` : `<p class="muted" style="margin:4px 0">Se guarda una carpeta con las fotos y la ficha en PDF dentro de «Setas».</p>`}
+  <div class="rowb"><button class="btn" id="dArch" ${mcp ? "" : "disabled"}>${d ? "Actualizar en Drive" : "Archivar en Drive"}</button></div>${mcp ? "" : `<p class="hint">El archivo en Drive necesita abrir la aplicación en Claude con Google Drive conectado.</p>`}`;
+  const b = $("#dArch"); if (b) b.onclick = () => archivar(h.id);
+}
+function parseCoord(s){
+  const m = String(s).match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);
+  if (!m) return null; const a = +m[1], b = +m[2];
+  return Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null;
+}
+async function borrar(h){
+  const b = $("#dDel");
+  if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Pulsa otra vez para borrar"; setTimeout(() => { if (b.isConnected){ b.dataset.ok = ""; b.textContent = "Borrar hallazgo"; } }, 4000); return; }
+  try { await ref(h.id).delete(); cerrar(); toast("Hallazgo borrado. Lo archivado en Drive se conserva."); } catch(e){ toast("No se pudo borrar."); }
+}
+
+/* ---------- Dictado ---------- */
+let dictOn = false;
+function montarDictado(){
+  const b = $("#dMic"); if (!dict || !b) return; b.hidden = false;
+  b.onclick = () => {
+    if (dictOn){ dict.stop().catch(() => {}); return; }
+    dict.start().catch(e => { if (e?.code === "not_granted") b.hidden = true; });
+  };
+}
+function engancharDictado(){
+  if (!dict) return;
+  dict.onState(({state}) => { dictOn = state === "listening"; const b = $("#dMic"); if (b) b.textContent = dictOn ? "■ Parar dictado" : "🎙 Dictar"; if (!dictOn && curId){ const t = $("#dNotas"); if (t) guardar(curId, {notas:t.value}); } });
+  dict.onFinal(({text}) => { const t = $("#dNotas"); if (t && text){ t.value = (t.value ? t.value.replace(/\s*$/, " ") : "") + text; } });
+}
+
+/* ---------- Identificación ---------- */
+const estacion = iso => { const m = new Date(iso).getMonth(); return m < 2 || m === 11 ? "invierno" : m < 5 ? "primavera" : m < 8 ? "verano" : "otoño"; };
+let idCtl = null;
+async function identificar(id){
+  const h = get(id); if (!h || !sample) return;
+  const fotos = (h.fotos || []).slice(-maxImgs);
+  const el = $("#dRes");
+  el.innerHTML = `<div class="sem gris"><div class="big">Analizando ${fotos.length} foto${fotos.length > 1 ? "s" : ""}…</div><div>Suele tardar entre 30 y 90 segundos.</div></div><div class="rowb"><button class="btn" id="dStop">Cancelar</button></div>`;
+  idCtl = new AbortController();
+  $("#dStop").onclick = () => idCtl.abort();
+  try {
+    const imgs = await Promise.all(fotos.map(getBlob));
+    const obs = Object.entries(h.obs || {}).filter(([, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => `${OBS.find(o => o[0] === k)?.[1] || k}: ${Array.isArray(v) ? v.join(", ") : v}`).join("; ") || "ninguna";
+    const prev = h.ident ? `\nIdentificación anterior: ${(h.ident.candidatos || []).map(c => `${c.nombre} ${c.prob} %`).join(", ")}. Preguntas que se hicieron: ${(h.ident.preguntas || []).join(" | ") || "ninguna"}. Las respuestas, si las hay, están en las notas.` : "";
+    const lista = CAT.map(s => `${s.id}: ${s.n} (${s.c.split(",")[0]})`).join("\n");
+    const prompt = `Eres un micólogo experto en la Península Ibérica, con especial conocimiento de Andalucía. Identifica la seta de las ${imgs.length} fotos adjuntas; todas son del mismo ejemplar o de ejemplares del mismo grupo.
+
+Datos de campo:
+- Fecha: ${fmtF(h.fecha)} (${estacion(h.fecha)})
+- Lugar: ${h.lugar || "sin indicar"}${h.lat != null ? ` (coordenadas ${h.lat.toFixed(4)}, ${h.lon.toFixed(4)})` : ""}
+- Observaciones en mano: ${obs}
+- Notas del recolector: ${(h.notas || "ninguna").slice(0, 2000)}${prev}
+
+Catálogo de referencia (id: nombre científico, nombre común):
+${lista}
+
+Reglas:
+1. "prob" es tu probabilidad real, de 0 a 100, de que el ejemplar sea esa especie. La suma de las candidatas no pasa de 100. Si las fotos no permiten separar especies parecidas, reparte la probabilidad entre ellas.
+2. Sé conservador: si no se ven las láminas o poros, el pie completo o la base, baja la probabilidad.
+3. Usa el id del catálogo cuando la especie coincida (para entradas dobles como "A / B", vale cualquiera de las dos). Si no está en el catálogo, id null.
+4. "comestibilidad": excelente, comestible, precaucion, sin_valor, toxica o mortal.
+5. En "confusiones" incluye toda especie tóxica o mortal con la que se pueda confundir, aunque sea improbable, y explica cómo descartarla en mano.
+6. En "verificar", hasta 5 comprobaciones concretas que el recolector puede hacer con la seta en la mano.
+7. "vistas" indica qué se ve en las fotos.
+8. Escribe en español de España, sin rayas largas.
+
+Responde solo con un objeto JSON con esta forma exacta:
+{"vistas":{"sombrero":true,"himenio":true,"pie":true,"base_volva":false,"corte":false,"habitat":false},
+"candidatos":[{"nombre":"Nombre científico","comun":"Nombre común","id":"id-del-catalogo o null","prob":80,"comestibilidad":"comestible","porque":"rasgos visibles que lo apoyan, una frase"}],
+"confusiones":[{"nombre":"Nombre científico","id":"id o null","gravedad":"mortal o toxica","como_descartar":"una o dos frases"}],
+"verificar":["comprobación"],
+"fotos_que_faltan":["foto"],
+"preguntas":["pregunta al recolector"],
+"resumen":"dos o tres frases con la conclusión"}
+Máximo 4 candidatas, ordenadas de mayor a menor probabilidad.`;
+    const res = await sample.json(prompt, {images:imgs, modelTier:"complex", signal:idCtl.signal, cache:false});
+    if (!res || !Array.isArray(res.candidatos)) throw {code:"invalid_json"};
+    res.candidatos = res.candidatos.slice(0, 4).map(c => ({...c, id: c.id && CATM[c.id] ? c.id : null, prob: Math.max(0, Math.min(100, +c.prob || 0))})).sort((a, b) => b.prob - a.prob);
+    (res.confusiones || []).forEach(c => { if (!(c.id && CATM[c.id])) c.id = null; });
+    res.fecha = new Date().toISOString();
+    const hh = get(id); hh.ident = res; hh.verif = {};
+    await guardar(id, {ident:res, verif:{}});
+    if (curId === id) pintarDetalle(false);
+    pintarLista();
+  } catch(e){
+    const msg = {cancelled:"Identificación cancelada.", not_granted:"No has permitido que la aplicación use Claude.", rate_limited:"Has llegado al límite de uso de Claude por ahora. Prueba más tarde.", image_rejected:"Alguna foto no se ha podido enviar.", invalid_json:"La respuesta no ha llegado completa. Prueba otra vez.", refused:"Claude no ha querido analizar estas fotos.", session_expired:"Tienes que volver a entrar en Claude."}[e?.code] || "No se pudo identificar. Prueba otra vez.";
+    toast(msg, 4500);
+    if (curId === id) pintarRes(get(id));
+  }
+}
+
+/* ---------- Catálogo ---------- */
+const FIL = [["todas","Todas"],["mortal","Mortales"],["toxica","Tóxicas"],["comer","Comestibles"],["precaucion","Con reservas"],["primavera","Primavera"],["otono","Otoño"],["mias","Mis hallazgos"]];
+let filtro = "todas";
+$("#filtros").innerHTML = FIL.map(([k, t]) => `<button class="chip ${k === filtro ? "on" : ""}" data-f="${k}">${t}</button>`).join("");
+$("#filtros").onclick = e => { const b = e.target.closest(".chip"); if (!b) return; filtro = b.dataset.f; document.querySelectorAll("#filtros .chip").forEach(c => c.classList.toggle("on", c === b)); pintarCat(); };
+$("#q").oninput = () => pintarCat();
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function misDe(sid){ return H.filter(h => { const e = evaluar(h); return (h.especieFinal || e.top?.id) === sid; }); }
+function pintarCat(){
+  const q = norm($("#q").value || "");
+  const ord = {mortal:0,toxica:1,precaucion:3,sin_valor:4,excelente:2,comestible:2};
+  const l = CAT.filter(s => {
+    if (q && !norm(s.n + " " + s.c).includes(q)) return false;
+    if (filtro === "mortal") return s.e === "mortal";
+    if (filtro === "toxica") return s.e === "toxica";
+    if (filtro === "comer") return s.e === "excelente" || s.e === "comestible";
+    if (filtro === "precaucion") return s.e === "precaucion";
+    if (filtro === "primavera") return /primavera/i.test(s.t);
+    if (filtro === "otono") return /otoño/i.test(s.t);
+    if (filtro === "mias") return misDe(s.id).length > 0;
+    return true;
+  }).sort((a, b) => (ord[a.e] - ord[b.e]) || a.n.localeCompare(b.n));
+  $("#catLista").innerHTML = l.length ? l.map(s => { const n = misDe(s.id).length; return `<button class="card" style="grid-template-columns:minmax(0,1fr)" data-esp="${s.id}"><div><div class="t"><i>${esc(s.n)}</i> <span class="tag e-${s.e}">${ED[s.e]}</span></div><div class="s">${esc(s.c)} · ${esc(HIM[s.g])} · ${esc(s.t)}${n ? ` · ${n} hallazgo${n > 1 ? "s" : ""}` : ""}</div></div></button>`; }).join("") : `<div class="empty">Nada con ese filtro.</div>`;
+}
+$("#catLista").addEventListener("click", e => { const c = e.target.closest("[data-esp]"); if (c) verEspecie(c.dataset.esp); });
+function verEspecie(sid){
+  const s = CATM[sid]; if (!s) return;
+  const el = $("#esp"), tn = encodeURIComponent(s.n.split(" / ")[0]);
+  const mis = misDe(sid);
+  el.innerHTML = `<div class="bar"><button class="btn" id="eBack" aria-label="Volver">←</button><h2><i>${esc(s.n)}</i></h2></div><div class="wrap">
+   <div class="sec"><p style="margin:0 0 8px"><span class="tag e-${s.e}">${ED[s.e]}</span></p><p style="margin:0;font-size:18px">${esc(s.c)}</p></div>
+   <div class="rowb"><a class="btn pri" href="${GH}especie.html#${tn}" target="_blank" rel="noopener">Fotos de referencia</a><a class="btn" href="https://www.inaturalist.org/taxa/search?q=${tn}" target="_blank" rel="noopener">iNaturalist</a><a class="btn" href="https://es.wikipedia.org/wiki/${encodeURIComponent(s.n.split(" / ")[0].replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikipedia</a></div>
+   <div class="sec"><dl class="ficha"><dt>Rasgos clave</dt><dd>${esc(s.k)}</dd><dt>Himenio</dt><dd>${esc(HIM[s.g])}</dd><dt>Esporada</dt><dd>${esc(s.es)}</dd><dt>Hábitat</dt><dd>${esc(s.h)}</dd><dt>Temporada</dt><dd>${esc(s.t)}</dd></dl></div>
+   ${s.x.length ? `<div class="sec"><h3>Se confunde con</h3><div class="list">${s.x.map(x => CATM[x]).filter(Boolean).map(c => `<button class="card" style="grid-template-columns:minmax(0,1fr)" data-esp="${c.id}"><div><div class="t"><i>${esc(c.n)}</i> <span class="tag e-${c.e}">${ED[c.e]}</span></div><div class="s">${esc(c.c)}</div></div></button>`).join("")}</div></div>` : ""}
+   ${mis.length ? `<div class="sec"><h3>Mis hallazgos</h3><div class="list">${mis.map(h => `<button class="card" data-h="${esc(h.id)}">${h.fotos?.[0] ? `<img alt="" src="${blobUrl(h.fotos[0].id)}">` : `<div class="ph"></div>`}<div><div class="t">${esc(fmtF(h.fecha))}</div><div class="s">${esc(h.lugar || "")}</div></div></button>`).join("")}</div></div>` : ""}
+   <p class="small muted">Las fotos de referencia se abren en la aplicación instalada y vienen de observaciones de iNaturalist en la Península con licencia abierta, con su autor.</p></div>`;
+  el.classList.add("on"); el.scrollTop = 0;
+  $("#eBack").onclick = () => el.classList.remove("on");
+  el.querySelectorAll("[data-esp]").forEach(b => b.onclick = () => verEspecie(b.dataset.esp));
+  el.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { el.classList.remove("on"); abrir(b.dataset.h); });
+}
+
+/* ---------- Mapa ---------- */
+const pt = h => [+h.lat.toFixed(5), +h.lon.toFixed(5), tituloDe(h), (h.fecha || "").slice(0, 10), evaluar(h).nivel];
+const enc = a => encodeURIComponent(JSON.stringify(a));
+let topo = null, libs = null;
+function cargar(src){ return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+async function libsMapa(){ if (!libs) libs = Promise.all([cargar("https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"), cargar("https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js")]).then(() => fetch("provincias.json").then(r => r.json())).then(t => topo = t); return libs; }
+async function pintarMapa(){
+  const con = H.filter(h => h.lat != null);
+  $("#satLink").href = GH + "mapa.html#" + enc(con.map(pt));
+  $("#mapaInfo").textContent = con.length ? `${con.length} hallazgo${con.length > 1 ? "s" : ""} con ubicación. Toca un punto para abrirlo; pellizca para acercar.` : "Aún no hay hallazgos con ubicación.";
+  if (!$("#v-mapa").classList.contains("on")) return;
+  try { await libsMapa(); } catch(e){ $("#mapa").innerHTML = ""; return; }
+  const svg = d3.select("#mapa"), node = svg.node(), W = node.clientWidth, Hh = node.clientHeight;
+  if (!W || !Hh) return;
+  const fc = topojson.feature(topo, topo.objects.provinces);
+  const pen = {type:"FeatureCollection", features:fc.features.filter(f => !["35","38"].includes(String(f.id)))};
+  const and = {type:"FeatureCollection", features:fc.features.filter(f => ["04","11","14","18","21","23","29","41"].includes(String(f.id)))};
+  const proj = d3.geoMercator();
+  if (con.length){
+    const lons = con.map(h => h.lon), lats = con.map(h => h.lat);
+    const pad = .8, box = {type:"MultiPoint", coordinates:[[Math.min(...lons) - pad, Math.min(...lats) - pad], [Math.max(...lons) + pad, Math.max(...lats) + pad]]};
+    proj.fitExtent([[20, 20], [W - 20, Hh - 20]], box);
+  } else proj.fitExtent([[10, 10], [W - 10, Hh - 10]], and);
+  const path = d3.geoPath(proj);
+  svg.selectAll("*").remove();
+  const g = svg.append("g");
+  const css = getComputedStyle(document.documentElement);
+  g.selectAll("path").data(fc.features).join("path").attr("d", path).attr("fill", css.getPropertyValue("--bg")).attr("stroke", css.getPropertyValue("--mute")).attr("stroke-opacity", .45).attr("stroke-width", 1);
+  g.selectAll("text").data(fc.features).join("text").attr("transform", d => `translate(${path.centroid(d)})`).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", css.getPropertyValue("--mute")).text(d => d.properties.name);
+  const col = {verde:"#2f8f5b", ambar:"#d69a05", rojo:"#c62828", gris:"#8a958d", mortal:"#111"};
+  const pts = g.selectAll("circle").data(con).join("circle").attr("cx", h => proj([h.lon, h.lat])[0]).attr("cy", h => proj([h.lon, h.lat])[1]).attr("r", 7)
+    .attr("fill", h => col[evaluar(h).nivel]).attr("stroke", "#fff").attr("stroke-width", 2).style("cursor", "pointer").on("click", (ev, h) => abrir(h.id));
+  pts.append("title").text(h => `${tituloDe(h)} · ${fmtF(h.fecha)}`);
+  svg.call(d3.zoom().scaleExtent([1, 60]).on("zoom", ev => { g.attr("transform", ev.transform); const k = ev.transform.k; pts.attr("r", 7 / k).attr("stroke-width", 2 / k); g.selectAll("text").attr("font-size", 11 / k); g.selectAll("path").attr("stroke-width", 1 / k); }));
+}
+let mapRO = new ResizeObserver(() => { if ($("#v-mapa").classList.contains("on")) pintarMapa(); }); mapRO.observe($("#mapa"));
+
+/* ---------- Drive ---------- */
+async function drive(tool, input){
+  const r = await mcp.callTool("Google Drive", tool, input);
+  let p = r.payload; if (typeof p === "string"){ try { p = JSON.parse(p); } catch(e){} }
+  return p || {};
+}
+let fileArgs = null;
+async function contenido(blob, name, type){
+  if (fileArgs === null){ try { fileArgs = !!(await mcp.listTools()).fileArgs; } catch(e){ fileArgs = false; } }
+  return fileArgs ? {$file:{data:blob, name, type}} : await b64(blob);
+}
+function errDrive(e){
+  return {server_not_connected:"Conecta Google Drive en Ajustes de Claude, Conectores.", needs_reauth:"Vuelve a conectar Google Drive en Ajustes de Claude, Conectores.", not_in_manifest:"No has dado permiso a la aplicación para usar Google Drive.", approval_required:"Hace falta que apruebes el uso de Google Drive.", blocked_by_policy:"Tu organización no permite este uso de Google Drive.", selection_required:"Elige qué conexión de Google Drive usar."}[e?.code] || "No se pudo completar el archivo en Drive.";
+}
+const lat1 = s => String(s ?? "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/[\u2265]/g, ">=").replace(/[^\x00-\xFF]/g, "");
+async function fichaPDF(h){
+  if (!window.jspdf) await cargar("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  const {jsPDF} = window.jspdf, d = new jsPDF({unit:"mm", format:"a4"}), e = evaluar(h), id = h.ident || {}, top = e.top, ficha = top?.id && CATM[top.id];
+  const W = 210, M = 15, TW = W - 2 * M; let y = 0;
+  const colr = {verde:[47,143,91], ambar:[214,154,5], rojo:[198,40,40], gris:[138,149,141], mortal:[17,17,17]}[e.nivel];
+  const need = n => { if (y + n > 282){ d.addPage(); y = 18; } };
+  const para = (t, size = 10, style = "normal") => { d.setFont("helvetica", style); d.setFontSize(size); const ls = d.splitTextToSize(lat1(t), TW); ls.forEach(l => { need(size * .45); d.text(l, M, y); y += size * .45; }); y += 1.5; };
+  const h3 = t => { y += 3; need(10); d.setTextColor(31, 77, 58); para(t, 12.5, "bold"); d.setTextColor(20, 20, 20); };
+  d.setFillColor(...colr); d.rect(0, 0, W, 36, "F"); d.setTextColor(255, 255, 255);
+  d.setFont("helvetica", "bold"); d.setFontSize(20); d.text(lat1(top ? (comunDe(top) || nombreDe(top)) : "Seta sin identificar"), M, 15);
+  d.setFont("helvetica", "italic"); d.setFontSize(12); d.text(lat1(top ? nombreDe(top) : ""), M, 22);
+  d.setFont("helvetica", "bold"); d.setFontSize(11); d.text(lat1(`${e.titulo}${e.pct != null ? " · fiabilidad " + e.pct + " %" : ""}${e.ed ? " · " + (ED[e.ed] || e.ed) : ""}`), M, 30);
+  d.setTextColor(20, 20, 20); y = 46;
+  h3("Datos del hallazgo");
+  para(`Fecha: ${fmtF(h.fecha)}. Lugar: ${h.lugar || "sin indicar"}.`);
+  if (h.lat != null){ need(6); d.setFontSize(10); d.setTextColor(31, 77, 58); d.textWithLink(`Coordenadas: ${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} (abrir en Google Maps)`, M, y, {url:`https://www.google.com/maps?q=${h.lat},${h.lon}`}); d.setTextColor(20, 20, 20); y += 6; }
+  const obs = Object.entries(h.obs || {}).filter(([, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => `${OBS.find(o => o[0] === k)?.[1]}: ${Array.isArray(v) ? v.join(", ") : v}`).join(". ");
+  if (obs) para("Observaciones: " + obs + ".");
+  if (h.notas) para("Notas: " + h.notas);
+  para(`Estado: ${{abierta:"abierta", confirmada:"confirmada en mano", micologo:"confirmada por micólogo", descartada:"descartada"}[h.estado] || "abierta"}.`);
+  if (h.ident){
+    h3("Identificación");
+    if (id.resumen) para(id.resumen);
+    (id.candidatos || []).forEach(c => para(`${Math.round(c.prob)} %  ${nombreDe(c)}${edDe(c) ? " (" + (ED[edDe(c)] || edDe(c)) + ")" : ""}${c.porque ? ". " + c.porque : ""}`));
+    if (id.confusiones?.length){ h3("Confusiones que hay que descartar"); id.confusiones.forEach(c => para(`${nombreDe(c)} (${c.gravedad}): ${c.como_descartar || ""}`)); }
+    if (id.verificar?.length){ h3("Comprobaciones en mano"); id.verificar.forEach((t, i) => para(`[${(h.verif || {})[i] ? "x" : " "}] ${t}`)); }
+    if (e.motivos.length && e.nivel !== "verde"){ h3("Por qué no está en verde"); e.motivos.forEach(m => para("- " + m)); }
+  }
+  if (ficha){
+    h3("Ficha de la especie");
+    para(`${ficha.n}. ${ficha.c}. ${ED[ficha.e]}.`, 10, "bold");
+    para("Rasgos clave: " + ficha.k); para(`Hábitat: ${ficha.h}. Temporada: ${ficha.t}. Esporada: ${ficha.es}.`);
+    if (ficha.x.length) para("Se confunde con: " + ficha.x.map(x => CATM[x] ? `${CATM[x].n} (${ED[CATM[x].e].toLowerCase()})` : "").filter(Boolean).join("; ") + ".");
+  }
+  if (h.fotos?.length){
+    h3("Fotografías");
+    let col = 0, rowH = 0;
+    for (const f of h.fotos){
+      const blob = await getBlob(f).catch(() => null); if (!blob) continue;
+      const r = await reducir(blob, 1100, .8), url = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(r.blob); });
+      const w = (TW - 6) / 2, hgt = Math.min(w * r.h / r.w, 95);
+      const ww = hgt * r.w / r.h;
+      if (col === 0) need(hgt + 4);
+      d.addImage(url, "JPEG", M + col * (w + 6), y, ww, hgt);
+      rowH = Math.max(rowH, hgt);
+      if (col === 1){ y += rowH + 5; rowH = 0; col = 0; } else col = 1;
+    }
+    if (col === 1) y += rowH + 5;
+  }
+  need(16); y += 4; d.setFontSize(9); d.setTextColor(31, 77, 58);
+  if (APP_URL.startsWith("https://")){ d.textWithLink("Abrir el hallazgo en la aplicación Setas de campo", M, y, {url:APP_URL}); y += 5; }
+  d.textWithLink("Lanzador de la aplicación y mapa con satélite", M, y, {url:GH}); y += 5;
+  d.setTextColor(120, 120, 120); d.text(lat1("Ficha generada el " + fmtF(new Date().toISOString()) + ". La identificación por foto no sustituye la confirmación en mano."), M, y);
+  return d.output("blob");
+}
+async function archivar(id){
+  const h = get(id); if (!h || !mcp) return;
+  const base = `${(h.fecha || "").slice(0, 10)} ${tituloDe(h)}${h.lugar ? " - " + h.lugar : ""}`.replace(/[\\/:*?"<>|]/g, "").slice(0, 120);
+  try {
+    let dv = {...(h.drive || {})}; dv.fotos = dv.fotos || [];
+    if (!dv.folderId){
+      busy("Creando la carpeta en Drive…");
+      const p = await drive("create_file", {title:base, contentMimeType:"application/vnd.google-apps.folder", parentId:SETAS});
+      if (!p.id) throw {code:"tool_error"};
+      dv.folderId = p.id; dv.url = p.viewUrl || `https://drive.google.com/drive/folders/${p.id}`;
+      await guardar(id, {drive:{...dv}});
+    }
+    let i = 0;
+    for (const f of h.fotos || []){
+      i++; if (dv.fotos.includes(f.id)) continue;
+      busy(`Subiendo foto ${i} de ${h.fotos.length}…`);
+      const blob = await getBlob(f);
+      await drive("create_file", {title:`${base} - foto ${i}.jpg`, base64Content:await contenido(blob, `foto-${i}.jpg`, "image/jpeg"), contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:dv.folderId});
+      dv.fotos.push(f.id); await guardar(id, {drive:{...dv}});
+    }
+    busy("Generando la ficha en PDF…");
+    const pdf = await fichaPDF(get(id));
+    busy("Subiendo la ficha…");
+    const p = await drive("create_file", {title:`Ficha - ${base}.pdf`, base64Content:await contenido(pdf, "ficha.pdf", "application/pdf"), contentMimeType:"application/pdf", disableConversionToGoogleType:true, parentId:dv.folderId});
+    if (dv.fichaId && p.id){ try { await drive("trash_file", {fileId:dv.fichaId}); } catch(e){} }
+    if (p.id){ dv.fichaId = p.id; dv.fichaUrl = p.viewUrl || `https://drive.google.com/file/d/${p.id}/view`; }
+    dv.fecha = new Date().toISOString();
+    await guardar(id, {drive:dv});
+    busy("Actualizando el mapa en Drive…");
+    await kml(true);
+    busy(); toast("Archivado en Drive.");
+  } catch(e){ busy(); toast(errDrive(e), 5000); }
+}
+async function kml(silencioso){
+  if (!mcp){ toast("Abre la aplicación en Claude con Google Drive conectado."); return; }
+  const con = H.filter(h => h.lat != null);
+  const x = s => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const est = {verde:"ff5b8f2f", ambar:"ff059ad6", rojo:"ff2828c6", gris:"ff8d958a", mortal:"ff111111"};
+  const txt = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Mapa de setas</name>
+${Object.entries(est).map(([k, c]) => `<Style id="${k}"><IconStyle><color>${c}</color><Icon><href>https://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>`).join("")}
+${con.map(h => { const e = evaluar(h); return `<Placemark><name>${x(tituloDe(h))}</name><description>${x([fmtF(h.fecha), e.top ? nombreDe(e.top) : "", e.titulo + (e.pct != null ? " " + e.pct + " %" : ""), h.lugar, h.drive?.url].filter(Boolean).join(" | "))}</description><styleUrl>#${e.nivel}</styleUrl><Point><coordinates>${h.lon},${h.lat},0</coordinates></Point></Placemark>`; }).join("\n")}
+</Document></kml>`;
+  try {
+    if (!silencioso) busy("Actualizando el mapa en Drive…");
+    const p = await drive("create_file", {title:"Mapa de setas.kml", textContent:txt, contentMimeType:"application/vnd.google-earth.kml+xml", disableConversionToGoogleType:true, parentId:SETAS});
+    const viejo = cfg.kmlId;
+    if (p.id){ await db.doc("config/app").set({...cfg, kmlId:p.id, kmlUrl:p.viewUrl || ""}); }
+    if (viejo && p.id && viejo !== p.id){ try { await drive("trash_file", {fileId:viejo}); } catch(e){} }
+    if (!silencioso){ busy(); toast("Mapa actualizado en Drive."); }
+  } catch(e){ if (!silencioso){ busy(); toast(errDrive(e), 5000); } else throw e; }
+}
+$("#kmlBtn").onclick = () => kml(false);
+
+/* ---------- Arranque ---------- */
+pintarCat();
+(async () => {
+  if (!window.claude){ status("Abre esta aplicación desde Claude para guardar hallazgos e identificarlos. El catálogo y la guía funcionan igual."); pintarLista(); return; }
+  const [dbN, smp, ast, mc, dc] = await Promise.all(["db","sample","assets","mcp","dictation"].map(n => claude.use(n).catch(() => null)));
+  db = dbN; sample = smp; assets = ast; mcp = mc; dict = dc;
+  if (sample){ const l = await sample.limits().catch(() => null); imgOK = !!l?.images; maxImgs = Math.min(l?.images?.maxCount || 4, 8); }
+  engancharDictado();
+  if (!db){ pintarLista(); return; }
+  status("Cargando hallazgos…");
+  const timer = setTimeout(() => status("No llegan los datos todavía. Si no tienes cobertura, haz las fotos con la cámara y súbelas después."), 10000);
+  db.collection("hallazgos").orderBy("fecha", "desc").onSnapshot(s => {
+    if (!s.metadata.fromCache){ clearTimeout(timer); status(""); }
+    H = s.docs.map(d => ({id:d.id, ...d.data()}));
+    pintarLista(); pintarCat(); pintarMapa();
+    if (curId) pintarDetalle(false);
+  }, e => { clearTimeout(timer); status("No se pueden leer los hallazgos en esta vista."); });
+  db.doc("config/app").onSnapshot(s => { cfg = s.exists ? {...s.data()} : {}; }, () => {});
+})();
+}
+</script>
+</body>
+</html>
