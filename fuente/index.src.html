@@ -139,6 +139,14 @@ textarea{min-height:96px;resize:vertical}
 .muted{color:var(--mute)}.small{font-size:14px}
 dl.ficha{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;margin:0}
 dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:0}
+.lk{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--forest);cursor:pointer;vertical-align:middle;margin-left:4px;padding:0}
+.lk svg{width:16px;height:16px}
+#fuentes{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:none;align-items:flex-end;justify-content:center}
+#fuentes.on{display:flex}
+#fuentes>div{background:var(--bg);color:var(--ink);width:min(560px,100%);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#fuentes a,#fuentes button{width:100%;margin-top:8px;justify-content:flex-start}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:8px}
+.compat{font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px;background:var(--soft)}
 @media(max-width:600px){h1{font-size:26px}dl.ficha{grid-template-columns:minmax(0,1fr)}dl.ficha dt{margin-top:6px}.res .sp{font-size:22px}.ring{width:80px;height:80px}.ring b{width:62px;height:62px;font-size:21px}.conf td:first-child{width:32%}}
 @media(prefers-reduced-motion:no-preference){.sheet.on{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
 </style>
@@ -214,6 +222,8 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
 <div class="sheet" id="esp"></div>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><div id="busyTxt">Trabajando…</div></div>
+<div id="fuentes"><div id="fuentesIn"></div></div>
+<datalist id="catNombres"></datalist>
 
 <script>
 {
@@ -586,7 +596,7 @@ function pintarRes(h){
     </div>${e.pct != null ? `<div class="ring" style="--p:${e.pct}"><b>${e.pct}%</b></div>` : ""}</div>
     <div class="tagline">${e.ed ? `<span class="tag e-${esc(e.ed)}">${esc(ED[e.ed] || e.ed)}${ficha ? "" : " (estimado)"}</span>` : ""}${h.drive?.fichaId ? `<span class="tag" style="background:rgba(0,0,0,.25);color:inherit">Ficha PDF en Drive</span>` : ""}</div>
     ${e.nivel === "verde" ? `<div class="small" style="margin-top:8px">Confírmala en mano antes de consumirla.</div>` : ""}</div>`;
-  html += `<div class="sec acts">${bId}${bPdf}${ficha ? `<button class="btn" data-esp="${ficha.id}">${ICO.img}Ficha de la especie</button>` : ""}${top ? `<a class="btn" href="${GH}especie.html#${encodeURIComponent(nombreDe(top).split(" / ")[0])}" target="_blank" rel="noopener">${ICO.ext}Fotos de referencia</a>` : ""}</div>`;
+  html += `<div class="sec acts">${bId}${bPdf}${ficha ? `<button class="btn" data-esp="${ficha.id}">${ICO.img}Ficha de la especie</button>` : ""}${top ? `<button class="btn" data-fu="${esc(nombreDe(top))}">${ICO.ext}Ver fotos y fichas</button>` : ""}</div>`;
   if (id){
     if (id.resumen) html += `<p style="font-size:17px">${esc(id.resumen)}</p>`;
     if (e.riesgo) html += `<div class="sec"><h3>Riesgo de toxicidad</h3><div class="risk">${RIESGO.map((t, i) => `<span class="r${i} ${i === e.riesgo.nivel ? "on" : ""}">${t}</span>`).join("")}</div>${e.riesgo.texto ? `<p style="margin:6px 0 0">${esc(e.riesgo.texto)}</p>` : ""}</div>`;
@@ -594,15 +604,16 @@ function pintarRes(h){
     const conf = (id.confusiones || []).map((c, i) => ({c, i})).filter(x => ["mortal","toxica"].includes(x.c.gravedad));
     if (conf.length) html += `<div class="sec"><h3>Confusiones peligrosas</h3>${conf.map(({c, i}) => {
       const pend = confPend(h, c, i), dif = Array.isArray(c.diferencias) ? c.diferencias : [];
-      return `<div class="conf"><div class="hd"><span class="tag e-${c.gravedad === "mortal" ? "mortal" : "toxica"}">${c.gravedad === "mortal" ? "Mortal" : "Tóxica"}</span><b>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`}</b>
+      return `<div class="conf"><div class="hd"><span class="tag e-${c.gravedad === "mortal" ? "mortal" : "toxica"}">${c.gravedad === "mortal" ? "Mortal" : "Tóxica"}</span><b>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`}</b>${lk(nombreDe(c))}
         <span class="st ${pend ? "pend" : "ok"}">${pend ? "Pendiente" : (h.verif || {})["c" + i] ? "Descartada en mano" : "Descartada en fotos"}</span></div>
         ${c.sindrome ? `<div class="sind">${esc(c.sindrome)}</div>` : ""}
         ${dif.length ? `<table><tr><th>Rasgo</th><th>Tu seta</th><th>${esc((nombreDe(c) || "").split(" ")[0] || "Ella")}</th></tr>${dif.map(d => `<tr><td>${esc(d.rasgo)}</td><td>${esc(d.tu_seta)}</td><td>${esc(d.peligrosa)}</td></tr>`).join("")}</table>` : (c.como_descartar ? `<div class="sind" style="color:inherit">${esc(c.como_descartar)}</div>` : "")}
         ${c.por_que && !pend ? `<div class="sind">${esc(c.por_que)}</div>` : ""}
         <label class="ck"><input type="checkbox" data-c="${i}" ${(h.verif || {})["c" + i] ? "checked" : ""}><span><b>Comprobado en mano:</b> ${esc(c.comprobacion || c.como_descartar || "descartada")}</span></label></div>`;
     }).join("")}</div>`;
+    html += pintarComparaciones(h);
     const otras = (id.candidatos || []).slice(1);
-    if (otras.length) html += `<div class="sec"><h3>Otras candidatas</h3><div class="cand">${otras.map(c => { const ed = edDe(c), col = ed === "mortal" ? "var(--dead)" : ed === "toxica" ? "var(--bad)" : ed === "precaucion" || ed === "sin_valor" ? "var(--warn)" : "var(--ok)"; return `<div class="r"><div>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`} ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${esc(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div></div>`;
+    if (otras.length) html += `<div class="sec"><h3>Otras candidatas</h3><div class="cand">${otras.map(c => { const ed = edDe(c), col = ed === "mortal" ? "var(--dead)" : ed === "toxica" ? "var(--bad)" : ed === "precaucion" || ed === "sin_valor" ? "var(--warn)" : "var(--ok)"; return `<div class="r"><div>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`}${lk(nombreDe(c))} ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${esc(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div></div>`;
     const extra = [];
     if (top?.porque) extra.push(`<p style="margin-top:0"><b>Por qué ${esc(nombreDe(top))}:</b> ${esc(top.porque)}</p>`);
     if (id.verificar?.length) extra.push(`<p><b>Otras comprobaciones útiles</b></p>${id.verificar.map((t, i) => `<label class="check"><input type="checkbox" data-v="${i}" ${(h.verif || {})[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}`);
@@ -618,6 +629,11 @@ function enganchar(h){
   const b = $("#dId"); if (b) b.onclick = () => identificar(h.id);
   const p = $("#dPdf"); if (p) p.onclick = () => fichaYArchivo(h.id);
   el.querySelectorAll("[data-esp]").forEach(a => a.onclick = ev => { ev.preventDefault(); verEspecie(a.dataset.esp); });
+  el.querySelectorAll("[data-fu]").forEach(a => a.onclick = ev => { ev.preventDefault(); fuentes(a.dataset.fu); });
+  const bc = $("#cmpBtn"), bs = $("#simBtn");
+  if (bc) bc.onclick = () => { const v = $("#cmpIn").value.trim(); if (!v){ toast("Escribe o elige la seta con la que comparar."); return; } comparar(h.id, v); };
+  if (bs) bs.onclick = () => similares(h.id);
+  el.querySelectorAll("[data-delc]").forEach(b => b.onclick = () => { const hh = get(curId); const l = (hh.comparaciones || []).filter((_, i) => i !== +b.dataset.delc); hh.comparaciones = l; pintarRes(hh); guardar(hh.id, {comparaciones:l}); });
   el.querySelectorAll("input[data-v],input[data-c]").forEach(c => c.onchange = () => { const hh = get(curId); const k = c.dataset.c != null ? "c" + c.dataset.c : c.dataset.v; const verif = {...(hh.verif || {}), [k]:c.checked}; hh.verif = verif; pintarRes(hh); pintarLista(); guardar(hh.id, {verif}); });
 }
 function pintarDrive(h){
@@ -634,6 +650,115 @@ async function borrar(h){
   const b = $("#dDel");
   if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Pulsa otra vez para borrar"; setTimeout(() => { if (b.isConnected){ b.dataset.ok = ""; b.textContent = "Borrar hallazgo"; } }, 4000); return; }
   try { await ref(h.id).delete(); cerrar(); toast("Hallazgo borrado. Lo archivado en Drive se conserva."); } catch(e){ toast("No se pudo borrar."); }
+}
+
+/* ---------- Fuentes externas y comparaciones ---------- */
+const lk = n => n ? `<button class="lk" data-fu="${esc(n)}" aria-label="Ver fotos y fichas de ${esc(n)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></button>` : "";
+function fuentes(nombre){
+  const n = String(nombre || "").split(" / ")[0].replace(/\s*\(.*\)\s*/g, " ").trim(), u = encodeURIComponent(n), w = encodeURIComponent(n.replace(/ /g, "_"));
+  const s = Object.values(CATM).find(x => x.n.split(" / ")[0] === n);
+  $("#fuentesIn").innerHTML = `<h3><i>${esc(n)}</i></h3>${s ? `<p class="small muted" style="margin:4px 0 0">${esc(s.c)} · ${esc(ED[s.e])}</p>` : ""}
+    <p class="small muted">Se abren fuera de la app: las fotos son de sus autores, con su licencia.</p>
+    <a class="btn pri" href="${GH}especie.html#${u}" target="_blank" rel="noopener">Galería de fotos de la Península (iNaturalist)</a>
+    <a class="btn" href="https://www.inaturalist.org/taxa/search?q=${u}" target="_blank" rel="noopener">Ficha en iNaturalist</a>
+    <a class="btn" href="https://commons.wikimedia.org/wiki/Category:${w}" target="_blank" rel="noopener">Fotos en Wikimedia Commons</a>
+    <a class="btn" href="https://es.wikipedia.org/wiki/${w}" target="_blank" rel="noopener">Wikipedia</a>
+    <a class="btn" href="https://www.google.com/search?tbm=isch&q=${u}" target="_blank" rel="noopener">Imágenes en Google</a>
+    ${s ? `<button class="btn" id="fuFicha">Ficha del catálogo de la app</button>` : ""}
+    <button class="btn" id="fuOk" style="justify-content:center">Cerrar</button>`;
+  $("#fuentes").classList.add("on");
+  $("#fuOk").onclick = () => $("#fuentes").classList.remove("on");
+  const ff = $("#fuFicha"); if (ff) ff.onclick = () => { $("#fuentes").classList.remove("on"); verEspecie(s.id); };
+}
+$("#fuentes").onclick = e => { if (e.target.id === "fuentes") $("#fuentes").classList.remove("on"); };
+document.addEventListener("click", e => { const b = e.target.closest("#esp [data-fu]"); if (b){ e.preventDefault(); fuentes(b.dataset.fu); } });
+$("#catNombres").innerHTML = CAT.map(s => `<option value="${esc(s.n.split(" / ")[0])}">${esc(s.c.split(",")[0])}</option>`).join("");
+function tablaDif(dif, otra){
+  if (!Array.isArray(dif) || !dif.length) return "";
+  return `<table><tr><th>Rasgo</th><th>Tu seta</th><th>${esc(otra)}</th></tr>${dif.map(d => `<tr><td>${esc(d.rasgo)}</td><td>${esc(d.tu_seta)}</td><td>${esc(d.otra ?? d.peligrosa)}</td></tr>`).join("")}</table>`;
+}
+function tarjetaCmp(c, extra){
+  const e = c.especie || c, nom = e.nombre || "", ed = e.id && CATM[e.id] ? CATM[e.id].e : e.comestibilidad, pc = c.compatibilidad ?? c.parecido;
+  return `<div class="conf"><div class="hd">${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}<b><i>${esc(nom)}</i></b>${lk(nom)}${pc != null ? `<span class="st" style="background:var(--soft);color:var(--ink)">${c.compatibilidad != null ? "Compatible" : "Parecido"} ${Math.round(+pc)} %</span>` : ""}</div>
+    ${e.comun ? `<div class="sind">${esc(e.comun)}${e.sindrome ? " · " + esc(e.sindrome) : ""}</div>` : ""}
+    ${c.conclusion ? `<div class="sind" style="color:inherit">${esc(c.conclusion)}</div>` : ""}
+    ${Array.isArray(c.similitudes) && c.similitudes.length ? `<div class="sind"><b>Se parecen en:</b> ${esc(c.similitudes.join("; "))}</div>` : ""}
+    ${tablaDif(c.diferencias, (nom.split(" ")[0] || "Otra"))}
+    ${c.comprobacion || c.clave ? `<div class="ck" style="cursor:default"><span><b>Para separarlas en mano:</b> ${esc(c.comprobacion || c.clave)}</span></div>` : ""}${extra || ""}</div>`;
+}
+function pintarComparaciones(h){
+  const l = Array.isArray(h.comparaciones) ? h.comparaciones : [];
+  const puede = sample && imgOK && h.fotos?.length;
+  let out = `<div class="sec"><h3>Comparar con otra seta</h3>
+    <div class="cmp"><input type="text" id="cmpIn" list="catNombres" placeholder="Nombre común o científico"><button class="btn pri" id="cmpBtn" ${puede ? "" : "disabled"}>Comparar</button><button class="btn" id="simBtn" ${puede ? "" : "disabled"}>¿A qué se parece?</button></div>
+    <p class="hint">Compara tus fotos con la especie que digas, como en las confusiones, y enlaza a sus fotos para que lo veas tú.</p>`;
+  l.forEach((c, i) => {
+    const borrar = `<div class="ck" style="cursor:default;justify-content:space-between"><span class="small muted">${esc(fmtF(c.fecha))}</span><button class="btn" style="min-height:36px;padding:4px 10px" data-delc="${i}">Quitar</button></div>`;
+    if (c.tipo === "similares") out += `<p style="margin:14px 0 6px"><b>Setas parecidas</b></p>` + (c.similares || []).map((x, k) => tarjetaCmp(x, k === (c.similares.length - 1) ? borrar : "")).join("");
+    else out += tarjetaCmp(c, borrar);
+  });
+  return out + `</div>`;
+}
+function datosCampo(h){
+  const obs = Object.entries(h.obs || {}).filter(([, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => `${OBS.find(o => o[0] === k)?.[1] || k}: ${Array.isArray(v) ? v.join(", ") : v}`).join("; ") || "ninguna";
+  const e = evaluar(h);
+  return `- Fecha: ${fmtF(h.fecha)}\n- Lugar: ${h.lugar || "sin indicar"}${h.lat != null ? ` (${h.lat.toFixed(3)}, ${h.lon.toFixed(3)})` : ""}\n- Observaciones en mano: ${obs}\n- Notas: ${(h.notas || "ninguna").slice(0, 1500)}\n- Identificación actual: ${e.top ? nombreDe(e.top) + " " + (e.pct ?? "") + " %" : "ninguna"}`;
+}
+function fotosPara(h){ const t = h.fotos || []; return t.length <= maxImgs ? t : Array.from({length:maxImgs}, (_, i) => t[Math.round(i * (t.length - 1) / (maxImgs - 1))]); }
+const catRef = () => CAT.map(s => `${s.id}: ${s.n}`).join("\n");
+async function pedirCmp(id, prompt, txt){
+  const h = get(id); if (!h || !sample) return null;
+  busy(txt);
+  try {
+    const imgs = await Promise.all(fotosPara(h).map(getBlob));
+    const r = await sample.json(prompt, {images:imgs, modelTier:"complex", cache:false});
+    busy(); return r;
+  } catch(e){
+    busy(); toast({not_granted:"No has permitido que la aplicación use Claude.", rate_limited:"Has llegado al límite de uso de Claude por ahora.", invalid_json:"La respuesta no llegó completa. Prueba otra vez."}[e?.code] || "No se pudo comparar. Prueba otra vez.", 4500);
+    return null;
+  }
+}
+const limpiaEsp = e => e ? {...e, id: e.id && CATM[e.id] ? e.id : null} : e;
+async function comparar(id, nombre){
+  const h = get(id);
+  const prompt = `Eres un micólogo experto en la Península Ibérica. Compara la seta de las fotos adjuntas con la especie «${nombre}» (si es un nombre común, interpreta la especie a la que se refiere en España).
+
+Datos del hallazgo:
+${datosCampo(h)}
+
+Catálogo de referencia de la app (id: nombre):
+${catRef()}
+
+Responde solo con un objeto JSON:
+{"especie":{"nombre":"Nombre científico","comun":"Nombre común","id":"id del catálogo o null","comestibilidad":"excelente|comestible|precaucion|sin_valor|toxica|mortal","sindrome":"si es tóxica: síndrome y latencia; si no, vacío"},
+"compatibilidad":0,
+"conclusion":"dos o tres frases: si el ejemplar puede ser esa especie y por qué",
+"similitudes":["rasgo en que se parecen"],
+"diferencias":[{"rasgo":"Base del pie","tu_seta":"lo que se ve en las fotos","otra":"lo que tendría esa especie"}],
+"comprobacion":"la comprobación en mano que mejor las separa"}
+"compatibilidad" es tu probabilidad (0-100) de que el ejemplar sea esa especie. De 4 a 6 diferencias, sobre rasgos observables. Español de España, sin rayas largas.`;
+  const r = await pedirCmp(id, prompt, `Comparando con ${nombre}…`); if (!r || !r.especie) return;
+  const c = {tipo:"una", fecha:new Date().toISOString(), especie:limpiaEsp(r.especie), compatibilidad:Math.max(0, Math.min(100, +r.compatibilidad || 0)), conclusion:r.conclusion || "", similitudes:Array.isArray(r.similitudes) ? r.similitudes.slice(0, 5) : [], diferencias:Array.isArray(r.diferencias) ? r.diferencias.slice(0, 7) : [], comprobacion:r.comprobacion || ""};
+  const hh = get(id), l = [c, ...(hh.comparaciones || [])].slice(0, 10); hh.comparaciones = l;
+  await guardar(id, {comparaciones:l}); if (curId === id) pintarRes(get(id));
+}
+async function similares(id){
+  const h = get(id);
+  const prompt = `Eres un micólogo experto en la Península Ibérica. Enumera las especies que más se parecen a la seta de las fotos adjuntas (comestibles y tóxicas, sin repetir la identificación actual), ordenadas de más a menos parecidas, como máximo 5.
+
+Datos del hallazgo:
+${datosCampo(h)}
+
+Catálogo de referencia de la app (id: nombre):
+${catRef()}
+
+Responde solo con un objeto JSON:
+{"similares":[{"nombre":"Nombre científico","comun":"Nombre común","id":"id del catálogo o null","comestibilidad":"excelente|comestible|precaucion|sin_valor|toxica|mortal","sindrome":"si es tóxica: síndrome y latencia; si no, vacío","parecido":0,"diferencias":[{"rasgo":"","tu_seta":"","otra":""}],"clave":"el rasgo decisivo que las separa en mano"}]}
+"parecido" (0-100) mide cuánto se parecen a la vista, no la probabilidad de que sea esa. Tres diferencias por especie, sobre rasgos observables. Español de España, sin rayas largas.`;
+  const r = await pedirCmp(id, prompt, "Buscando setas parecidas…"); if (!r || !Array.isArray(r.similares)) return;
+  const c = {tipo:"similares", fecha:new Date().toISOString(), similares:r.similares.slice(0, 5).map(x => ({...limpiaEsp(x), parecido:Math.max(0, Math.min(100, +x.parecido || 0)), diferencias:Array.isArray(x.diferencias) ? x.diferencias.slice(0, 4) : []}))};
+  const hh = get(id), l = [c, ...(hh.comparaciones || [])].slice(0, 10); hh.comparaciones = l;
+  await guardar(id, {comparaciones:l}); if (curId === id) pintarRes(get(id));
 }
 
 /* ---------- Dictado ---------- */
@@ -917,6 +1042,12 @@ async function fichaPDF(h){
     }
     const otras = (id.candidatos || []).slice(1);
     if (otras.length){ titulo("Otras candidatas"); otras.forEach(c => para(`${Math.round(+c.prob || 0)} %  ${nombreDe(c)}${edDe(c) ? " (" + (ED[edDe(c)] || edDe(c)).toLowerCase() + ")" : ""}${c.porque ? ". " + c.porque : ""}`, {gap:1.2})); }
+    const cmps = Array.isArray(h.comparaciones) ? h.comparaciones : [];
+    if (cmps.length){
+      titulo("Comparaciones");
+      const una = c => { const e = c.especie || c, pc = c.compatibilidad ?? c.parecido; para(`${e.nombre}${e.comun ? " (" + e.comun + ")" : ""}${pc != null ? ` · ${c.compatibilidad != null ? "compatible" : "parecido"} ${Math.round(+pc)} %` : ""}${e.comestibilidad ? " · " + (ED[e.comestibilidad] || e.comestibilidad).toLowerCase() : ""}`, {st:"bold", gap:1}); if (c.conclusion) para(c.conclusion, {gap:1}); (c.diferencias || []).forEach(d => para(`- ${d.rasgo}: tu seta, ${d.tu_seta}; ${(e.nombre || "").split(" ")[0]}, ${d.otra ?? d.peligrosa}.`, {sz:9.5, gap:.6})); if (c.comprobacion || c.clave) para("Para separarlas: " + (c.comprobacion || c.clave), {sz:9.5, gap:3}); };
+      cmps.forEach(c => c.tipo === "similares" ? (c.similares || []).forEach(una) : una(c));
+    }
     if (id.consumo){ titulo("Preparación"); para(id.consumo); }
   }
   if (ficha){
