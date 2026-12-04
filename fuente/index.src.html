@@ -147,6 +147,18 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
 #fuentes a,#fuentes button{width:100%;margin-top:8px;justify-content:flex-start}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:8px}
 .compat{font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px;background:var(--soft)}
+.gl{text-decoration:underline dotted 2px;text-underline-offset:3px;text-decoration-color:var(--forest);cursor:help}
+#gltip{position:fixed;z-index:80;display:none;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;line-height:1.4}
+#gltip p,.glcard p{margin:3px 0 0}
+.gldib{background:#fbf8f1;border-radius:10px;padding:4px}
+.gldib svg{display:block;width:100%;height:auto}
+#glosario{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.glcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;font-size:14px}
+.chat{display:grid;gap:10px;margin-bottom:10px}
+.chat .q{justify-self:end;background:var(--forest);color:var(--forestInk);border-radius:14px 14px 4px 14px;padding:8px 12px;max-width:85%}
+.chat .a{justify-self:start;background:var(--soft);border-radius:14px 14px 14px 4px;padding:10px 12px;max-width:95%;white-space:pre-wrap}
+.preg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.preg textarea{min-height:48px}
 @media(max-width:600px){h1{font-size:26px}dl.ficha{grid-template-columns:minmax(0,1fr)}dl.ficha dt{margin-top:6px}.res .sp{font-size:22px}.ring{width:80px;height:80px}.ring b{width:62px;height:62px;font-size:21px}.conf td:first-child{width:32%}}
 @media(prefers-reduced-motion:no-preference){.sheet.on{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
 </style>
@@ -199,6 +211,7 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
   <p><span class="dot n-rojo"></span> <b>Rojo:</b> tóxica, no identificada o con riesgo alto.</p>
   <p><span class="dot n-mortal"></span> <b>Negro:</b> especie mortal.</p>
   <p class="small muted">La comestibilidad sale de la ficha del catálogo cuando la especie está en él. Una amanita mortal nunca se da por descartada sin ver la base del pie.</p></div>
+  <div class="sec"><h3>Glosario con dibujos</h3><p class="small muted">En toda la app, las palabras subrayadas con puntos muestran su explicación al tocarlas.</p><div id="glosario"></div></div>
   <div class="sec"><h3>Reglas que no se saltan</h3>
   <ul><li>Ninguna seta blanca con láminas blancas, anillo y volva se come sin un experto delante.</li><li>Todo «parasol» de menos de 10 cm se descarta: puede ser una lepiota mortal.</li><li>Las setas naranjas en matas sobre olivo o encina son Omphalotus, no rebozuelos.</li><li>No hay trucos caseros (ajo, plata, mordiscos de animales) que distingan una tóxica.</li><li>Nunca mezcles en la cesta una dudosa con las buenas.</li></ul></div>
   <div class="sec"><h3>Ficha en PDF</h3>
@@ -223,6 +236,7 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><div id="busyTxt">Trabajando…</div></div>
 <div id="fuentes"><div id="fuentesIn"></div></div>
+<div id="gltip" role="tooltip"></div>
 <datalist id="catNombres"></datalist>
 
 <script>
@@ -598,28 +612,29 @@ function pintarRes(h){
     ${e.nivel === "verde" ? `<div class="small" style="margin-top:8px">Confírmala en mano antes de consumirla.</div>` : ""}</div>`;
   html += `<div class="sec acts">${bId}${bPdf}${ficha ? `<button class="btn" data-esp="${ficha.id}">${ICO.img}Ficha de la especie</button>` : ""}${top ? `<button class="btn" data-fu="${esc(nombreDe(top))}">${ICO.ext}Ver fotos y fichas</button>` : ""}</div>`;
   if (id){
-    if (id.resumen) html += `<p style="font-size:17px">${esc(id.resumen)}</p>`;
-    if (e.riesgo) html += `<div class="sec"><h3>Riesgo de toxicidad</h3><div class="risk">${RIESGO.map((t, i) => `<span class="r${i} ${i === e.riesgo.nivel ? "on" : ""}">${t}</span>`).join("")}</div>${e.riesgo.texto ? `<p style="margin:6px 0 0">${esc(e.riesgo.texto)}</p>` : ""}</div>`;
-    if (e.motivos.length && e.nivel === "ambar") html += `<div class="sec"><h3>Para pasar a verde</h3><ul class="why">${e.motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul></div>`;
+    if (id.resumen) html += `<p style="font-size:17px">${eg(id.resumen)}</p>`;
+    if (e.riesgo) html += `<div class="sec"><h3>Riesgo de toxicidad</h3><div class="risk">${RIESGO.map((t, i) => `<span class="r${i} ${i === e.riesgo.nivel ? "on" : ""}">${t}</span>`).join("")}</div>${e.riesgo.texto ? `<p style="margin:6px 0 0">${eg(e.riesgo.texto)}</p>` : ""}</div>`;
+    if (e.motivos.length && e.nivel === "ambar") html += `<div class="sec"><h3>Para pasar a verde</h3><ul class="why">${e.motivos.map(m => `<li>${eg(m)}</li>`).join("")}</ul></div>`;
     const conf = (id.confusiones || []).map((c, i) => ({c, i})).filter(x => ["mortal","toxica"].includes(x.c.gravedad));
     if (conf.length) html += `<div class="sec"><h3>Confusiones peligrosas</h3>${conf.map(({c, i}) => {
       const pend = confPend(h, c, i), dif = Array.isArray(c.diferencias) ? c.diferencias : [];
       return `<div class="conf"><div class="hd"><span class="tag e-${c.gravedad === "mortal" ? "mortal" : "toxica"}">${c.gravedad === "mortal" ? "Mortal" : "Tóxica"}</span><b>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`}</b>${lk(nombreDe(c))}
         <span class="st ${pend ? "pend" : "ok"}">${pend ? "Pendiente" : (h.verif || {})["c" + i] ? "Descartada en mano" : "Descartada en fotos"}</span></div>
-        ${c.sindrome ? `<div class="sind">${esc(c.sindrome)}</div>` : ""}
-        ${dif.length ? `<table><tr><th>Rasgo</th><th>Tu seta</th><th>${esc((nombreDe(c) || "").split(" ")[0] || "Ella")}</th></tr>${dif.map(d => `<tr><td>${esc(d.rasgo)}</td><td>${esc(d.tu_seta)}</td><td>${esc(d.peligrosa)}</td></tr>`).join("")}</table>` : (c.como_descartar ? `<div class="sind" style="color:inherit">${esc(c.como_descartar)}</div>` : "")}
-        ${c.por_que && !pend ? `<div class="sind">${esc(c.por_que)}</div>` : ""}
-        <label class="ck"><input type="checkbox" data-c="${i}" ${(h.verif || {})["c" + i] ? "checked" : ""}><span><b>Comprobado en mano:</b> ${esc(c.comprobacion || c.como_descartar || "descartada")}</span></label></div>`;
+        ${c.sindrome ? `<div class="sind">${eg(c.sindrome)}</div>` : ""}
+        ${dif.length ? `<table><tr><th>Rasgo</th><th>Tu seta</th><th>${esc((nombreDe(c) || "").split(" ")[0] || "Ella")}</th></tr>${dif.map(d => `<tr><td>${eg(d.rasgo)}</td><td>${eg(d.tu_seta)}</td><td>${eg(d.peligrosa)}</td></tr>`).join("")}</table>` : (c.como_descartar ? `<div class="sind" style="color:inherit">${eg(c.como_descartar)}</div>` : "")}
+        ${c.por_que && !pend ? `<div class="sind">${eg(c.por_que)}</div>` : ""}
+        <label class="ck"><input type="checkbox" data-c="${i}" ${(h.verif || {})["c" + i] ? "checked" : ""}><span><b>Comprobado en mano:</b> ${eg(c.comprobacion || c.como_descartar || "descartada")}</span></label></div>`;
     }).join("")}</div>`;
     html += pintarComparaciones(h);
+    html += pintarChat(h);
     const otras = (id.candidatos || []).slice(1);
-    if (otras.length) html += `<div class="sec"><h3>Otras candidatas</h3><div class="cand">${otras.map(c => { const ed = edDe(c), col = ed === "mortal" ? "var(--dead)" : ed === "toxica" ? "var(--bad)" : ed === "precaucion" || ed === "sin_valor" ? "var(--warn)" : "var(--ok)"; return `<div class="r"><div>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`}${lk(nombreDe(c))} ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${esc(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div></div>`;
+    if (otras.length) html += `<div class="sec"><h3>Otras candidatas</h3><div class="cand">${otras.map(c => { const ed = edDe(c), col = ed === "mortal" ? "var(--dead)" : ed === "toxica" ? "var(--bad)" : ed === "precaucion" || ed === "sin_valor" ? "var(--warn)" : "var(--ok)"; return `<div class="r"><div>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`}${lk(nombreDe(c))} ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${eg(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div></div>`;
     const extra = [];
-    if (top?.porque) extra.push(`<p style="margin-top:0"><b>Por qué ${esc(nombreDe(top))}:</b> ${esc(top.porque)}</p>`);
-    if (id.verificar?.length) extra.push(`<p><b>Otras comprobaciones útiles</b></p>${id.verificar.map((t, i) => `<label class="check"><input type="checkbox" data-v="${i}" ${(h.verif || {})[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}`);
-    if (id.consumo) extra.push(`<p><b>Preparación:</b> ${esc(id.consumo)}</p>`);
-    if (id.fotos_que_faltan?.length) extra.push(`<p><b>Fotos que ayudarían</b></p><ul>${id.fotos_que_faltan.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`);
-    if (id.preguntas?.length) extra.push(`<p><b>Preguntas</b> <span class="muted small">(contéstalas en las notas y vuelve a analizar)</span></p><ul>${id.preguntas.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`);
+    if (top?.porque) extra.push(`<p style="margin-top:0"><b>Por qué ${esc(nombreDe(top))}:</b> ${eg(top.porque)}</p>`);
+    if (id.verificar?.length) extra.push(`<p><b>Otras comprobaciones útiles</b></p>${id.verificar.map((t, i) => `<label class="check"><input type="checkbox" data-v="${i}" ${(h.verif || {})[i] ? "checked" : ""}><span>${eg(t)}</span></label>`).join("")}`);
+    if (id.consumo) extra.push(`<p><b>Preparación:</b> ${eg(id.consumo)}</p>`);
+    if (id.fotos_que_faltan?.length) extra.push(`<p><b>Fotos que ayudarían</b></p><ul>${id.fotos_que_faltan.map(t => `<li>${eg(t)}</li>`).join("")}</ul>`);
+    if (id.preguntas?.length) extra.push(`<p><b>Preguntas</b> <span class="muted small">(contéstalas en las notas y vuelve a analizar)</span></p><ul>${id.preguntas.map(t => `<li>${eg(t)}</li>`).join("")}</ul>`);
     if (extra.length) html += `<details class="fold"><summary>Detalles del análisis</summary><div>${extra.join("")}<p class="small muted">Analizado el ${esc(fmtF(id.fecha))}. <a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">Segunda opinión en iNaturalist</a></p></div></details>`;
   }
   el.innerHTML = html; enganchar(h);
@@ -633,6 +648,9 @@ function enganchar(h){
   const bc = $("#cmpBtn"), bs = $("#simBtn");
   if (bc) bc.onclick = () => { const v = $("#cmpIn").value.trim(); if (!v){ toast("Escribe o elige la seta con la que comparar."); return; } comparar(h.id, v); };
   if (bs) bs.onclick = () => similares(h.id);
+  const bq = $("#pregBtn"); if (bq) bq.onclick = () => preguntar(h.id);
+  const tq = $("#pregIn"); if (tq) tq.onkeydown = ev => { if (ev.key === "Enter" && !ev.shiftKey){ ev.preventDefault(); preguntar(h.id); } };
+  const mq = $("#pregMic"); if (mq && dict){ mq.hidden = false; mq.onclick = () => { if (dictOn){ dict.stop().catch(() => {}); return; } dictDestino = "#pregIn"; dict.start().catch(e => { if (e?.code === "not_granted") mq.hidden = true; }); }; }
   el.querySelectorAll("[data-delc]").forEach(b => b.onclick = () => { const hh = get(curId); const l = (hh.comparaciones || []).filter((_, i) => i !== +b.dataset.delc); hh.comparaciones = l; pintarRes(hh); guardar(hh.id, {comparaciones:l}); });
   el.querySelectorAll("input[data-v],input[data-c]").forEach(c => c.onchange = () => { const hh = get(curId); const k = c.dataset.c != null ? "c" + c.dataset.c : c.dataset.v; const verif = {...(hh.verif || {}), [k]:c.checked}; hh.verif = verif; pintarRes(hh); pintarLista(); guardar(hh.id, {verif}); });
 }
@@ -650,6 +668,110 @@ async function borrar(h){
   const b = $("#dDel");
   if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Pulsa otra vez para borrar"; setTimeout(() => { if (b.isConnected){ b.dataset.ok = ""; b.textContent = "Borrar hallazgo"; } }, 4000); return; }
   try { await ref(h.id).delete(); cerrar(); toast("Hallazgo borrado. Lo archivado en Drive se conserva."); } catch(e){ toast("No se pudo borrar."); }
+}
+
+/* ---------- Glosario visual ---------- */
+// Dibujos esquemáticos (corte de la seta y detalles). Colores fijos para que se lean en claro y oscuro.
+const GC = {cap:"#b8743f", gill:"#e7d7a0", stem:"#efe4c8", line:"#5b3a1e", hl:"#d9442b", soil:"#7a5a3a", ok:"#2f8f5b"};
+const sv = (inner, vb = "0 0 120 90") => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">${inner}</svg>`;
+const CAP = `<path d="M8 42 Q60 -6 112 42 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/>`;
+const STEM = (b = 86) => `<path d="M53 42 L52 ${b} L68 ${b} L67 42 Z" fill="${GC.stem}" stroke="${GC.line}" stroke-width="1.5"/>`;
+function gills(tipo){
+  // lado izquierdo resaltado y derecho en espejo
+  const L = {
+    libre:"M14 42 L46 42 L46 48 Q30 56 14 44 Z",
+    adnada:"M14 42 L53 42 L53 52 Q32 56 14 44 Z",
+    escotada:"M14 42 L53 42 L53 46 Q48 52 44 48 Q30 58 14 44 Z",
+    decurrente:"M14 42 L53 42 L53 64 Q40 52 14 44 Z"
+  }[tipo];
+  return `<path d="${L}" fill="${GC.hl}" stroke="${GC.line}" stroke-width="1.2"/><path d="${L}" transform="translate(120 0) scale(-1 1)" fill="${GC.gill}" stroke="${GC.line}" stroke-width="1.2"/>`;
+}
+const corte = t => sv(STEM() + CAP + gills(t), "4 10 76 62");
+const GDIB = {
+  libre: corte("libre"), adnada: corte("adnada"), escotada: corte("escotada"), decurrente: corte("decurrente"),
+  volva: sv(STEM(84) + CAP + `<path d="M44 64 Q40 89 60 89 Q80 89 76 64 Q72 72 68 70 L67 84 L53 84 L52 70 Q48 72 44 64 Z" fill="#fff" stroke="${GC.hl}" stroke-width="2"/><path d="M0 74 H120" stroke="${GC.soil}" stroke-width="2" stroke-dasharray="4 3"/>`),
+  anillo: sv(STEM() + CAP + `<path d="M50 52 Q60 47 70 52 L74 62 Q60 58 46 62 Z" fill="#fff" stroke="${GC.hl}" stroke-width="2"/>`),
+  cortina: sv(STEM() + CAP + [18,26,34,42].map(x => `<path d="M${x} 43 Q${(x+53)/2} 56 53 ${52 + (x-18)/4}" stroke="${GC.hl}" stroke-width="1" fill="none"/>`).join("") + [102,94,86,78].map(x => `<path d="M${x} 43 Q${(x+67)/2} 56 67 ${52 + (102-x)/4}" stroke="${GC.hl}" stroke-width="1" fill="none"/>`).join("")),
+  laminas: sv(`<circle cx="60" cy="45" r="40" fill="${GC.gill}" stroke="${GC.line}" stroke-width="1.5"/><circle cx="60" cy="45" r="8" fill="${GC.stem}" stroke="${GC.line}"/>` + Array.from({length:36}, (_, i) => { const a = i * Math.PI / 18, r1 = i % 2 ? 24 : 9; return `<path d="M${60 + r1 * Math.cos(a)} ${45 + r1 * Math.sin(a)} L${60 + 39 * Math.cos(a)} ${45 + 39 * Math.sin(a)}" stroke="${GC.hl}" stroke-width="1.2"/>`; }).join("")),
+  poros: sv(`<circle cx="60" cy="45" r="40" fill="${GC.gill}" stroke="${GC.line}" stroke-width="1.5"/>` + Array.from({length:60}, (_, i) => { const x = 28 + (i % 10) * 7 + ((Math.floor(i / 10)) % 2) * 3.5, y = 17 + Math.floor(i / 10) * 11; return Math.hypot(x - 60, y - 45) < 35 ? `<circle cx="${x}" cy="${y}" r="2.4" fill="${GC.hl}"/>` : ""; }).join("")),
+  pliegues: sv(STEM() + `<path d="M8 42 Q60 -6 112 42 Q100 46 86 42 Q74 40 67 44 L53 44 Q46 40 34 42 Q20 46 8 42Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/>` + [16,26,36,46].map(x => `<path d="M${x} 44 Q${x + 4} 54 53 ${60 - (x - 16) / 6}" stroke="${GC.hl}" stroke-width="2" fill="none"/>`).join("")),
+  aguijones: sv(`<path d="M8 30 Q60 -10 112 30 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/>` + Array.from({length:16}, (_, i) => { const x = 14 + i * 6.1; return `<path d="M${x - 2} 30 L${x} ${44 + (i % 3) * 4} L${x + 2} 30" fill="${GC.hl}"/>`; }).join("") + STEM(86).replace(/42/g, "30")),
+  esporada: sv(`<rect x="10" y="50" width="100" height="34" fill="#fff" stroke="${GC.line}"/><rect x="60" y="50" width="50" height="34" fill="#222"/><ellipse cx="60" cy="58" rx="34" ry="5" fill="#f3efe2" opacity=".9"/>` + Array.from({length:18}, (_, i) => `<path d="M${30 + i * 3.4} 58 L${30 + i * 3.4} 66" stroke="#cbb994" stroke-width="1.2"/>`).join("") + `<path d="M26 54 Q60 14 94 54 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/>`),
+  reticulo: sv(STEM(86).replace("M53 42 L52 86 L68 86 L67 42", "M48 10 L46 86 L74 86 L72 10") + Array.from({length:7}, (_, r) => Array.from({length:3}, (_, c) => `<path d="M${49 + c * 7 + (r % 2) * 3} ${16 + r * 10} l3.5 -5 l3.5 5 l-3.5 5z" fill="none" stroke="${GC.hl}" stroke-width="1.2"/>`).join("")).join("")),
+  estriado: sv(`<path d="M8 60 Q60 4 112 60 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/>` + Array.from({length:20}, (_, i) => { const a = Math.PI * (0.05 + i * 0.045), x1 = 60 - 50 * Math.cos(a), y1 = 60 - 26 * Math.sin(a), x2 = 60 - 41 * Math.cos(a), y2 = 60 - 19 * Math.sin(a); return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${GC.hl}" stroke-width="1.5"/>`; }).join("")),
+  areolado: sv(`<path d="M8 60 Q60 4 112 60 Z" fill="#7da86a" stroke="${GC.line}" stroke-width="1.5"/>` + [[22,52],[34,44],[46,38],[60,34],[74,38],[86,44],[98,52],[30,56],[44,50],[58,46],[72,48],[86,54],[56,56]].map(([x, y]) => `<path d="M${x} ${y} l6 -3 l6 3 l-2 5 l-8 0z" fill="#b9d3a8" stroke="#55804a" stroke-width=".8"/>`).join("")),
+  mamelon: sv(`<path d="M8 60 Q20 34 46 30 Q54 14 60 14 Q66 14 74 30 Q100 34 112 60 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/><circle cx="60" cy="20" r="7" fill="none" stroke="${GC.hl}" stroke-width="2"/>`),
+  embudo: sv(`<path d="M10 20 Q60 34 110 20 L66 56 L54 56 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/>` + STEM(86).replace(/42/g, "56")),
+  deprimido: sv(`<path d="M8 50 Q14 30 40 32 Q60 38 80 32 Q106 30 112 50 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/><path d="M40 34 Q60 42 80 34" stroke="${GC.hl}" stroke-width="2" fill="none"/>` + STEM(86).replace(/42/g, "50")),
+  bulboso: sv(CAP + `<path d="M54 42 L52 60 Q40 78 46 86 L74 86 Q80 78 68 60 L66 42Z" fill="${GC.stem}" stroke="${GC.hl}" stroke-width="2"/>`),
+  radicante: sv(`<path d="M0 72 H120" stroke="${GC.soil}" stroke-width="2" stroke-dasharray="4 3"/>` + CAP + `<path d="M54 42 L53 72 Q58 82 60 89 Q62 82 67 72 L66 42Z" fill="${GC.stem}" stroke="${GC.hl}" stroke-width="2"/>`),
+  quebradiza: sv(`<path d="M30 20 L30 70 L46 70 L46 44 L38 40 L46 34 L46 20Z" fill="${GC.stem}" stroke="${GC.line}" stroke-width="1.5"/><path d="M74 20 L74 40 L82 44 L74 50 L74 70 L90 70 L90 20Z" fill="${GC.stem}" stroke="${GC.line}" stroke-width="1.5"/>` + [[52,36],[56,44],[60,38],[64,46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${GC.hl}"/>`).join("") + `<text x="60" y="84" font-size="9" text-anchor="middle" fill="${GC.line}">rompe en seco, sin hebras</text>`),
+  fibrosa: sv(`<path d="M30 20 L30 70 L46 70 L46 20Z M74 20 L74 70 L90 70 L90 20Z" fill="${GC.stem}" stroke="${GC.line}" stroke-width="1.5"/>` + [38,41,44].map(y => `<path d="M46 ${y} Q60 ${y + 6} 74 ${y}" stroke="${GC.hl}" stroke-width="1.2" fill="none"/>`).join("") + `<text x="60" y="84" font-size="9" text-anchor="middle" fill="${GC.line}">se deshilacha en hebras</text>`),
+  latex: sv(STEM() + CAP + `<path d="M30 44 L44 48" stroke="${GC.line}" stroke-width="2"/>` + [[36,54],[42,60],[33,62]].map(([x, y]) => `<path d="M${x} ${y - 5} Q${x + 3} ${y} ${x} ${y + 2} Q${x - 3} ${y} ${x} ${y - 5}Z" fill="#f2f2f2" stroke="${GC.hl}" stroke-width="1.2"/>`).join("")),
+  higrofana: sv(`<path d="M8 60 Q60 4 112 60 Z" fill="${GC.cap}" stroke="${GC.line}" stroke-width="1.5"/><path d="M60 8 Q90 14 112 60 L60 60 Z" fill="#dcb88e"/><path d="M60 8 V60" stroke="${GC.line}" stroke-dasharray="3 3"/><text x="32" y="76" font-size="9" fill="${GC.line}">húmedo</text><text x="72" y="76" font-size="9" fill="${GC.line}">seco</text>`),
+  hipogea: sv(`<rect x="0" y="34" width="120" height="56" fill="#a57c55"/><path d="M0 34 H120" stroke="${GC.soil}" stroke-width="2"/><path d="M58 34 l-6 -8 M64 34 l5 -9" stroke="${GC.line}"/><ellipse cx="60" cy="60" rx="22" ry="17" fill="#c98a5a" stroke="${GC.hl}" stroke-width="2"/>`),
+  separables: sv(STEM() + CAP + gills("adnada") + `<path d="M18 62 Q30 70 46 66 L46 76 Q30 82 18 72 Z" fill="${GC.hl}" stroke="${GC.line}" stroke-width="1.2"/><path d="M30 52 L32 60" stroke="${GC.line}" stroke-width="1.5"/>`)
+};
+const GLOS = [
+  ["decurrente", /decurrentes?/, "Láminas decurrentes", "Las láminas (o poros) bajan por el pie más allá del punto en que se unen a él. Típico de Clitocybe, rebozuelos, Pleurotus, Paxillus.", "decurrente"],
+  ["adnada", /adnad[ao]s?|adnat[ao]s?/, "Láminas adnadas", "Las láminas llegan al pie y se unen a él de lleno, en ángulo recto, sin bajar por él.", "adnada"],
+  ["escotada", /escotad[ao]s?|uncinad[ao]s?/, "Láminas escotadas", "Al llegar al pie, las láminas hacen una pequeña muesca hacia arriba antes de unirse. Típico de Tricholoma y Entoloma.", "escotada"],
+  ["libre", /(?:láminas?|laminillas?) (?:\w+ )?libres?|libres? (?:del|en el) pie/, "Láminas libres", "Las láminas no llegan a tocar el pie: queda un pequeño hueco. Típico de Amanita, Agaricus, Lepiota y Macrolepiota.", "libre"],
+  ["volva", /volvas?/, "Volva", "Resto del velo que envolvía la seta joven, que queda en la base del pie como un saco, un rodete o escamas. Suele quedar enterrada: hay que desenterrar la base. Clave para reconocer las amanitas.", "volva"],
+  ["anillo", /anillos?/, "Anillo", "Resto del velo que cubría las láminas de joven y queda colgando alrededor del pie como una faldita o un collar.", "anillo"],
+  ["cortina", /cortinas?/, "Cortina", "Velo en forma de telaraña que une el borde del sombrero con el pie en ejemplares jóvenes. Propio de los Cortinarius; de adulto deja hilillos en el pie, a menudo teñidos de herrumbre por las esporas.", "cortina"],
+  ["himenio", /himenios?/, "Himenio", "La parte fértil bajo el sombrero, donde se forman las esporas: láminas, poros, pliegues o aguijones.", "laminas"],
+  ["laminas", /láminas?|laminillas?/, "Láminas", "Hojas finas dispuestas en radios bajo el sombrero, desde el pie hasta el borde.", "laminas"],
+  ["poros", /poros?|tubos/, "Poros (tubos)", "Bajo el sombrero hay una capa esponjosa de tubos que se ven como agujeritos. Propio de los boletos.", "poros"],
+  ["pliegues", /pliegues?/, "Pliegues", "Arrugas gruesas, bajas y bifurcadas, no láminas verdaderas; suelen bajar por el pie. Propio de rebozuelos y trompetas.", "pliegues"],
+  ["aguijones", /aguijones?|púas/, "Aguijones", "Bajo el sombrero, pequeñas púas colgantes en lugar de láminas. Propio de Hydnum (lengua de gato).", "aguijones"],
+  ["esporada", /esporadas?/, "Esporada", "El color del polvo de esporas. Se obtiene dejando el sombrero boca abajo unas horas sobre papel blanco y negro. Blanca en Amanita y Russula, parda en Agaricus, rosa en Entoloma, herrumbre en Cortinarius.", "esporada"],
+  ["reticulo", /retículos?|reticulad[ao]s?/, "Retículo", "Dibujo en forma de red sobre el pie, típico de muchos boletos (Boletus edulis, B. aereus, B. reticulatus).", "reticulo"],
+  ["estriado", /estriad[ao]s?|acanalad[ao]s?|estrías/, "Margen estriado", "Rayitas radiales en el borde del sombrero, como peine. Típico de Amanita caesarea y de muchas rúsulas viejas.", "estriado"],
+  ["areolado", /areolad[ao]s?|cuartead[ao]s?|agrietad[ao]s? en placas/, "Cutícula areolada", "La piel del sombrero se agrieta en placas o escamitas poligonales. Muy característico de Russula virescens.", "areolado"],
+  ["mamelon", /mamelón|mamelonad[ao]s?|umbonad[ao]s?/, "Mamelón", "Abultamiento en el centro del sombrero, como un pezón.", "mamelon"],
+  ["embudo", /infundibuliforme|en embudo/, "Sombrero en embudo", "Sombrero hundido en el centro con el borde levantado, como un embudo.", "embudo"],
+  ["deprimido", /deprimid[ao]s?/, "Sombrero deprimido", "Sombrero con el centro hundido, sin llegar a embudo.", "deprimido"],
+  ["bulboso", /bulbos[ao]s?|panzud[ao]s?/, "Pie bulboso", "Pie engrosado en la base (bulbo) o en el centro (panzudo).", "bulboso"],
+  ["radicante", /radicantes?/, "Pie radicante", "Pie que se prolonga bajo tierra en forma de raíz.", "radicante"],
+  ["quebradiza", /quebradiz[ao]s?|como (?:una )?tiza|granulos[ao]s?/, "Carne quebradiza", "La carne se rompe limpia como una tiza, en grumos, sin hebras. Propio de Russula y Lactarius.", "quebradiza"],
+  ["fibrosa", /fibros[ao]s?/, "Carne fibrosa", "La carne se deshilacha en fibras al romperla. Propio de Amanita, Tricholoma y casi todas las demás.", "fibrosa"],
+  ["latex", /látex|leche/, "Látex", "Líquido (leche) que brota al cortar o herir la seta. Propio de Lactarius: su color y cómo cambia ayudan a distinguir especies.", "latex"],
+  ["higrofana", /higrófan[ao]s?/, "Higrófano", "El sombrero cambia de color al secarse: oscuro y translúcido mojado, más claro seco.", "higrofana"],
+  ["hipogea", /hipoge[ao]s?|semihipoge[ao]s?/, "Hipogeo", "Crece bajo tierra, total o parcialmente (trufas, criadillas, gurumelo).", "hipogea"],
+  ["separables", /separables?|se separan (?:con facilidad|fácilmente)/, "Láminas separables", "Las láminas se desprenden del sombrero con facilidad, de una pieza, como en Paxillus o Lepista.", "separables"]
+];
+const GLOSRE = new RegExp(`(?<![\\p{L}])(${GLOS.map(g => g[1].source).join("|")})(?![\\p{L}])`, "giu");
+const GLOSK = s => { for (const g of GLOS) if (new RegExp(`^(?:${g[1].source})$`, "iu").test(s)) return g[0]; return null; };
+// Marca los términos del glosario en un texto YA escapado (sin etiquetas dentro); cada término, una vez por texto.
+function glosar(escapado){
+  const vistos = new Set();
+  return String(escapado).replace(GLOSRE, m => { const k = GLOSK(m); if (!k || vistos.has(k)) return m; vistos.add(k); return `<span class="gl" data-g="${k}" tabindex="0">${m}</span>`; });
+}
+const eg = t => glosar(esc(t));
+const GMAP = Object.fromEntries(GLOS.map(g => [g[0], g]));
+let glAbierto = null;
+function mostrarGl(el){
+  const g = GMAP[el.dataset.g]; if (!g) return;
+  const tip = $("#gltip");
+  tip.innerHTML = `<div class="gldib">${GDIB[g[4]] || ""}</div><div><b>${esc(g[2])}</b><p>${esc(g[3])}</p></div>`;
+  tip.style.display = "grid";
+  const r = el.getBoundingClientRect(), tw = Math.min(340, innerWidth - 16), th = tip.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), innerWidth - tw - 8), y = r.bottom + 8;
+  if (y + th > innerHeight - 8) y = Math.max(8, r.top - th - 8);
+  tip.style.width = tw + "px"; tip.style.left = x + "px"; tip.style.top = y + "px";
+  glAbierto = el;
+}
+function cerrarGl(){ $("#gltip").style.display = "none"; glAbierto = null; }
+document.addEventListener("click", e => { const g = e.target.closest(".gl"); if (g){ e.preventDefault(); e.stopPropagation(); if (glAbierto === g) cerrarGl(); else mostrarGl(g); return; } if (!e.target.closest("#gltip")) cerrarGl(); }, true);
+document.addEventListener("mouseover", e => { const g = e.target.closest(".gl"); if (g && matchMedia("(hover:hover)").matches) mostrarGl(g); });
+document.addEventListener("mouseout", e => { if (e.target.closest(".gl") && matchMedia("(hover:hover)").matches && !e.relatedTarget?.closest?.("#gltip")) cerrarGl(); });
+document.addEventListener("scroll", cerrarGl, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarGl(); if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("gl")){ e.preventDefault(); mostrarGl(e.target); } });
+function pintarGlosario(){
+  const el = $("#glosario"); if (!el) return;
+  const vistos = new Set();
+  el.innerHTML = GLOS.filter(g => !vistos.has(g[4] + g[2]) && vistos.add(g[4] + g[2])).map(g => `<div class="glcard"><div class="gldib">${GDIB[g[4]] || ""}</div><div><b>${esc(g[2])}</b><p>${esc(g[3])}</p></div></div>`).join("");
 }
 
 /* ---------- Fuentes externas y comparaciones ---------- */
@@ -695,16 +817,16 @@ document.addEventListener("click", e => { const b = e.target.closest("#esp [data
 $("#catNombres").innerHTML = CAT.map(s => `<option value="${esc(s.n.split(" / ")[0])}">${esc(s.c.split(",")[0])}</option>`).join("");
 function tablaDif(dif, otra){
   if (!Array.isArray(dif) || !dif.length) return "";
-  return `<table><tr><th>Rasgo</th><th>Tu seta</th><th>${esc(otra)}</th></tr>${dif.map(d => `<tr><td>${esc(d.rasgo)}</td><td>${esc(d.tu_seta)}</td><td>${esc(d.otra ?? d.peligrosa)}</td></tr>`).join("")}</table>`;
+  return `<table><tr><th>Rasgo</th><th>Tu seta</th><th>${esc(otra)}</th></tr>${dif.map(d => `<tr><td>${eg(d.rasgo)}</td><td>${eg(d.tu_seta)}</td><td>${eg(d.otra ?? d.peligrosa)}</td></tr>`).join("")}</table>`;
 }
 function tarjetaCmp(c, extra){
   const e = c.especie || c, nom = e.nombre || "", ed = e.id && CATM[e.id] ? CATM[e.id].e : e.comestibilidad, pc = c.compatibilidad ?? c.parecido;
   return `<div class="conf"><div class="hd">${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}<b><i>${esc(nom)}</i></b>${lk(nom)}${pc != null ? `<span class="st" style="background:var(--soft);color:var(--ink)">${c.compatibilidad != null ? "Compatible" : "Parecido"} ${Math.round(+pc)} %</span>` : ""}</div>
     ${e.comun ? `<div class="sind">${esc(e.comun)}${e.sindrome ? " · " + esc(e.sindrome) : ""}</div>` : ""}
-    ${c.conclusion ? `<div class="sind" style="color:inherit">${esc(c.conclusion)}</div>` : ""}
-    ${Array.isArray(c.similitudes) && c.similitudes.length ? `<div class="sind"><b>Se parecen en:</b> ${esc(c.similitudes.join("; "))}</div>` : ""}
+    ${c.conclusion ? `<div class="sind" style="color:inherit">${eg(c.conclusion)}</div>` : ""}
+    ${Array.isArray(c.similitudes) && c.similitudes.length ? `<div class="sind"><b>Se parecen en:</b> ${eg(c.similitudes.join("; "))}</div>` : ""}
     ${tablaDif(c.diferencias, (nom.split(" ")[0] || "Otra"))}
-    ${c.comprobacion || c.clave ? `<div class="ck" style="cursor:default"><span><b>Para separarlas en mano:</b> ${esc(c.comprobacion || c.clave)}</span></div>` : ""}${extra || ""}</div>`;
+    ${c.comprobacion || c.clave ? `<div class="ck" style="cursor:default"><span><b>Para separarlas en mano:</b> ${eg(c.comprobacion || c.clave)}</span></div>` : ""}${extra || ""}</div>`;
 }
 function pintarComparaciones(h){
   const l = Array.isArray(h.comparaciones) ? h.comparaciones : [];
@@ -781,19 +903,62 @@ Responde solo con un objeto JSON:
   await guardar(id, {comparaciones:l}); if (curId === id) pintarRes(get(id));
 }
 
+/* ---------- Preguntas sobre la seta ---------- */
+function pintarChat(h){
+  const l = Array.isArray(h.chat) ? h.chat : [];
+  const puede = sample && imgOK && h.fotos?.length;
+  return `<div class="sec"><h3>Pregúntale a Claude</h3>
+    <div class="chat" id="chatL">${l.map(m => `<div class="q">${esc(m.q)}</div><div class="a">${eg(m.a)}</div>`).join("")}</div>
+    <div class="preg"><textarea id="pregIn" placeholder="Por ejemplo: ¿las láminas son decurrentes o adnadas? ¿Se puede confundir con alguna de pino?" ${puede ? "" : "disabled"}></textarea>
+    <div style="display:grid;gap:6px"><button class="btn pri" id="pregBtn" ${puede ? "" : "disabled"}>Preguntar</button><button class="btn" id="pregMic" hidden>🎙</button></div></div>
+    ${l.length ? `<p class="hint">Mira las fotos de este hallazgo en cada respuesta.</p>` : ""}</div>`;
+}
+let pregCtl = null;
+async function preguntar(id){
+  const h = get(id), box = $("#pregIn"), q = (box?.value || "").trim();
+  if (!h || !q || !sample) return;
+  const prev = Array.isArray(h.chat) ? h.chat.slice(-8) : [];
+  const e = evaluar(h), idf = h.ident || {};
+  const ctx = `Eres un micólogo experto en la Península Ibérica. Juan, que sabe de setas, te pregunta sobre la seta de las fotos adjuntas (todas del mismo hallazgo). Contesta en español de España, directo y concreto, entre 2 y 8 frases, sin avisos genéricos repetidos; menciona el riesgo solo si es real y relevante para la pregunta. Si te pide comparar, da las diferencias en rasgos observables. Sin rayas largas.
+
+Datos del hallazgo:
+${datosCampo(h)}
+Análisis actual: ${idf.resumen || "sin análisis"}
+Candidatas: ${(idf.candidatos || []).map(c => `${nombreDe(c)} ${Math.round(+c.prob || 0)} %`).join(", ") || "ninguna"}
+Confusiones peligrosas: ${(idf.confusiones || []).map(c => `${nombreDe(c)} (${c.gravedad}, ${c.estado || "pendiente"})`).join(", ") || "ninguna"}
+Semáforo: ${e.titulo}`;
+  const turns = [{role:"user", content:ctx}];
+  prev.forEach(m => { turns.push({role:"user", content:m.q}); turns.push({role:"assistant", content:m.a}); });
+  turns.push({role:"user", content:q});
+  const lista = $("#chatL");
+  lista.insertAdjacentHTML("beforeend", `<div class="q">${esc(q)}</div><div class="a" id="aViva">Pensando…</div>`);
+  box.value = ""; $("#pregBtn").disabled = true;
+  pregCtl = new AbortController();
+  try {
+    const imgs = await Promise.all(fotosPara(h).map(getBlob));
+    const {text} = await sample(turns, {images:imgs, modelTier:"complex", cache:false, signal:pregCtl.signal, onText:({text}) => { const a = $("#aViva"); if (a) a.textContent = text; }});
+    const hh = get(id), chat = [...(hh.chat || []), {q, a:text, fecha:new Date().toISOString()}].slice(-20);
+    hh.chat = chat; await guardar(id, {chat});
+    if (curId === id) pintarRes(get(id));
+  } catch(err){
+    const a = $("#aViva"); if (a) a.textContent = {not_granted:"No has permitido que la aplicación use Claude.", rate_limited:"Has llegado al límite de uso de Claude por ahora.", cancelled:"Cancelado."}[err?.code] || "No se pudo responder. Prueba otra vez.";
+    if (box) box.value = q; const b = $("#pregBtn"); if (b) b.disabled = false;
+  }
+}
+
 /* ---------- Dictado ---------- */
-let dictOn = false;
+let dictOn = false, dictDestino = "#dNotas";
 function montarDictado(){
   const b = $("#dMic"); if (!dict || !b) return; b.hidden = false;
   b.onclick = () => {
     if (dictOn){ dict.stop().catch(() => {}); return; }
-    dict.start().catch(e => { if (e?.code === "not_granted") b.hidden = true; });
+    dictDestino = "#dNotas"; dict.start().catch(e => { if (e?.code === "not_granted") b.hidden = true; });
   };
 }
 function engancharDictado(){
   if (!dict) return;
-  dict.onState(({state}) => { dictOn = state === "listening"; const b = $("#dMic"); if (b) b.textContent = dictOn ? "■ Parar dictado" : "🎙 Dictar"; if (!dictOn && curId){ const t = $("#dNotas"); if (t) guardar(curId, {notas:t.value}); } });
-  dict.onFinal(({text}) => { const t = $("#dNotas"); if (t && text){ t.value = (t.value ? t.value.replace(/\s*$/, " ") : "") + text; } });
+  dict.onState(({state}) => { dictOn = state === "listening"; const b = $("#dMic"); if (b) b.textContent = dictOn ? "■ Parar dictado" : "🎙 Dictar"; if (!dictOn && curId && dictDestino === "#dNotas"){ const t = $("#dNotas"); if (t) guardar(curId, {notas:t.value}); } });
+  dict.onFinal(({text}) => { const t = $(dictDestino); if (t && text){ t.value = (t.value ? t.value.replace(/\s*$/, " ") : "") + text; } });
 }
 
 /* ---------- Identificación ---------- */
@@ -897,7 +1062,7 @@ function verEspecie(sid){
   el.innerHTML = `<div class="bar"><button class="btn" id="eBack" aria-label="Volver">←</button><h2><i>${esc(s.n)}</i></h2></div><div class="wrap">
    <div class="sec"><p style="margin:0 0 8px"><span class="tag e-${s.e}">${ED[s.e]}</span></p><p style="margin:0;font-size:18px">${esc(s.c)}</p></div>
    <div class="rowb"><a class="btn pri" href="${GH}especie.html#${tn}" target="_blank" rel="noopener">Fotos de referencia</a><a class="btn" href="https://www.inaturalist.org/taxa/search?q=${tn}" target="_blank" rel="noopener">iNaturalist</a><a class="btn" href="https://es.wikipedia.org/wiki/${encodeURIComponent(s.n.split(" / ")[0].replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikipedia</a></div>
-   <div class="sec"><dl class="ficha"><dt>Rasgos clave</dt><dd>${esc(s.k)}</dd><dt>Himenio</dt><dd>${esc(HIM[s.g])}</dd><dt>Esporada</dt><dd>${esc(s.es)}</dd><dt>Hábitat</dt><dd>${esc(s.h)}</dd><dt>Temporada</dt><dd>${esc(s.t)}</dd></dl></div>
+   <div class="sec"><dl class="ficha"><dt>Rasgos clave</dt><dd>${eg(s.k)}</dd><dt>Himenio</dt><dd>${esc(HIM[s.g])}</dd><dt>Esporada</dt><dd>${esc(s.es)}</dd><dt>Hábitat</dt><dd>${esc(s.h)}</dd><dt>Temporada</dt><dd>${esc(s.t)}</dd></dl></div>
    ${s.x.length ? `<div class="sec"><h3>Se confunde con</h3><div class="list">${s.x.map(x => CATM[x]).filter(Boolean).map(c => `<button class="card" style="grid-template-columns:minmax(0,1fr)" data-esp="${c.id}"><div><div class="t"><i>${esc(c.n)}</i> <span class="tag e-${c.e}">${ED[c.e]}</span></div><div class="s">${esc(c.c)}</div></div></button>`).join("")}</div></div>` : ""}
    ${mis.length ? `<div class="sec"><h3>Hallazgos de esta especie</h3><div class="list">${mis.map(h => `<button class="card" data-h="${esc(h.id)}">${h.fotos?.[0] ? `<img alt="" src="${blobUrl(h.fotos[0].id)}">` : `<div class="ph"></div>`}<div><div class="t">${esc(fmtF(h.fecha))}</div><div class="s">${esc(h.lugar || "")}</div></div></button>`).join("")}</div></div>` : ""}
    <p class="small muted">Las fotos de referencia se abren en la aplicación instalada y vienen de observaciones de iNaturalist en la Península con licencia abierta, con su autor.</p></div>`;
@@ -1165,6 +1330,7 @@ ${con.map(h => { const e = evaluar(h); return `<Placemark><name>${x(tituloDe(h))
 $("#kmlBtn").onclick = () => kml(false);
 
 /* ---------- Arranque ---------- */
+pintarGlosario();
 async function resolverNombres(){
   if (!usr?.profiles) return;
   const ids = [...new Set(H.map(h => h.autor).filter(a => a && a !== myId && !nombres[a]))];
