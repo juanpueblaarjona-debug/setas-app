@@ -659,7 +659,8 @@ function fuentes(nombre){
   const s = Object.values(CATM).find(x => x.n.split(" / ")[0] === n);
   $("#fuentesIn").innerHTML = `<h3><i>${esc(n)}</i></h3>${s ? `<p class="small muted" style="margin:4px 0 0">${esc(s.c)} · ${esc(ED[s.e])}</p>` : ""}
     <p class="small muted">Se abren fuera de la app: las fotos son de sus autores, con su licencia.</p>
-    <a class="btn pri" href="${GH}especie.html#${u}" target="_blank" rel="noopener">Galería de fotos de la Península (iNaturalist)</a>
+    ${curId && get(curId)?.fotos?.length ? `<a class="btn pri" id="fuCot" href="#" target="_blank" rel="noopener" style="opacity:.6">Preparando el cotejo con tus fotos…</a>` : ""}
+    <a class="btn ${curId ? "" : "pri"}" href="${GH}especie.html#${u}" target="_blank" rel="noopener">Galería de fotos de la Península (iNaturalist)</a>
     <a class="btn" href="https://www.inaturalist.org/taxa/search?q=${u}" target="_blank" rel="noopener">Ficha en iNaturalist</a>
     <a class="btn" href="https://commons.wikimedia.org/wiki/Category:${w}" target="_blank" rel="noopener">Fotos en Wikimedia Commons</a>
     <a class="btn" href="https://es.wikipedia.org/wiki/${w}" target="_blank" rel="noopener">Wikipedia</a>
@@ -669,6 +670,25 @@ function fuentes(nombre){
   $("#fuentes").classList.add("on");
   $("#fuOk").onclick = () => $("#fuentes").classList.remove("on");
   const ff = $("#fuFicha"); if (ff) ff.onclick = () => { $("#fuentes").classList.remove("on"); verEspecie(s.id); };
+  const cot = $("#fuCot");
+  if (cot){ cot.onclick = ev => { if (!cot.dataset.ok) ev.preventDefault(); }; enlaceCotejo(get(curId), n).then(url => { if (!cot.isConnected || !url) return; cot.href = url; cot.dataset.ok = "1"; cot.style.opacity = ""; cot.textContent = "Cotejar con mis fotos, una frente a otra"; }).catch(() => { if (cot.isConnected) cot.textContent = "No se pudo preparar el cotejo"; }); }
+}
+// Enlace a comparar.html del lanzador con copias reducidas de las fotos y las diferencias en el fragmento (#), que no se envía a ningún servidor.
+async function enlaceCotejo(h, nombre){
+  const fs = (h.fotos || []), pick = fs.length <= 3 ? fs : [fs[0], fs[Math.floor(fs.length / 2)], fs[fs.length - 1]];
+  const f = [];
+  for (const x of pick){ const b = await getBlob(x).catch(() => null); if (!b) continue; const r = await reducir(b, 520, .6); f.push(await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(r.blob); })); }
+  const base = nombre.split(" ")[0] + " " + (nombre.split(" ")[1] || "");
+  const igual = x => (x || "").split(" / ")[0].trim().toLowerCase() === nombre.toLowerCase() || (x || "").toLowerCase().startsWith(base.trim().toLowerCase());
+  let d = [], c = "";
+  const conf = (h.ident?.confusiones || []).find(x => igual(nombreDe(x)));
+  if (conf){ d = (conf.diferencias || []).map(r => [r.rasgo, r.tu_seta, r.peligrosa ?? r.otra]); c = conf.comprobacion || conf.como_descartar || ""; }
+  for (const cm of (h.comparaciones || [])){
+    const l = cm.tipo === "similares" ? (cm.similares || []) : [cm];
+    for (const x of l){ const e = x.especie || x; if (!d.length && igual(e.nombre)){ d = (x.diferencias || []).map(r => [r.rasgo, r.tu_seta, r.otra ?? r.peligrosa]); c = x.comprobacion || x.clave || ""; } }
+  }
+  const e = evaluar(h), t = e.top ? (comunDe(e.top) || nombreDe(e.top)) : "Tu seta";
+  return GH + "comparar.html#" + encodeURIComponent(JSON.stringify({n:nombre, t:"Tu seta (" + t + ")", f, d, c}));
 }
 $("#fuentes").onclick = e => { if (e.target.id === "fuentes") $("#fuentes").classList.remove("on"); };
 document.addEventListener("click", e => { const b = e.target.closest("#esp [data-fu]"); if (b){ e.preventDefault(); fuentes(b.dataset.fu); } });

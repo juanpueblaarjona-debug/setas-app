@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<title>Cotejar setas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1411);--ink:light-dark(#17201a,#e7ede9);--mute:light-dark(#56645a,#9fb0a5);--line:light-dark(#d8e1da,#2a362f);--soft:light-dark(#eef3ef,#17201b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#1f4d3a;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header a{color:#fff;font-weight:700;text-decoration:none;font-size:15px}
+header h1{font-size:17px;margin:0;flex:1;line-height:1.2}
+.panes{display:grid;grid-template-rows:1fr 1fr;height:calc(100vh - 56px - env(safe-area-inset-top));gap:4px;background:#000}
+@media(min-width:760px),(orientation:landscape){.panes{grid-template-rows:none;grid-template-columns:1fr 1fr}}
+.pane{position:relative;overflow:hidden;display:flex;flex-direction:column}
+.lab{position:absolute;top:8px;left:8px;z-index:2;background:rgba(0,0,0,.65);color:#fff;font-weight:700;padding:4px 10px;border-radius:999px;font-size:14px;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab.ref{background:rgba(31,77,58,.9)}
+.strip{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.strip figure{margin:0;flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.strip img{max-width:100%;max-height:100%;object-fit:contain;flex:1;min-height:0}
+.strip figcaption{position:absolute;bottom:6px;left:6px;right:6px;color:#ddd;font-size:11px;background:rgba(0,0,0,.55);padding:3px 6px;border-radius:6px}
+.nav{position:absolute;bottom:8px;right:8px;z-index:2;color:#fff;background:rgba(0,0,0,.6);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.msg{color:#ccc;padding:60px 20px;text-align:center}
+.dif{padding:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:12px;color:var(--mute)}
+td:first-child{font-weight:700;width:28%}
+.mute{color:var(--mute);font-size:13px}
+.btn{display:inline-block;background:#1f4d3a;color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;text-decoration:none;margin-top:10px}
+</style>
+</head>
+<body>
+<header><a href="./">←</a><h1 id="tit">Cotejar</h1></header>
+<div class="panes">
+  <div class="pane"><span class="lab" id="labA">Tu seta</span><div class="strip" id="A"></div><span class="nav" id="navA"></span></div>
+  <div class="pane"><span class="lab ref" id="labB">Referencia</span><div class="strip" id="B"><div class="msg">Cargando fotos de referencia…</div></div><span class="nav" id="navB"></span></div>
+</div>
+<div class="dif" id="dif"></div>
+<script>
+{
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+let D = {};
+try { D = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch(e){}
+// Los datos van en el fragmento (#) del enlace: el navegador no lo envía a ningún servidor.
+try { history.replaceState(null, '', location.pathname); } catch(e){}
+const n = String(D.n || '').trim(), tu = String(D.t || 'Tu seta');
+$('#tit').textContent = n ? `${tu} frente a ${n}` : 'Cotejar';
+$('#labA').textContent = tu; $('#labB').textContent = n || 'Referencia';
+const fotos = Array.isArray(D.f) ? D.f.filter(u => typeof u === 'string' && u.startsWith('data:image/')) : [];
+$('#A').innerHTML = fotos.length ? fotos.map(u => `<figure><img alt="Tu seta" src="${esc(u)}"></figure>`).join('') : '<div class="msg">Abre esta página desde un hallazgo de la app.</div>';
+const nav = (strip, out) => { const upd = () => { const k = strip.children.length; if (k < 2){ out.textContent = ''; return; } const i = Math.round(strip.scrollLeft / strip.clientWidth); out.textContent = `${i + 1}/${k} ›`; }; strip.addEventListener('scroll', upd, {passive:true}); upd(); };
+nav($('#A'), $('#navA'));
+const dif = Array.isArray(D.d) ? D.d : [];
+$('#dif').innerHTML = (dif.length ? `<table><tr><th>Rasgo</th><th>${esc(tu)}</th><th>${esc(n.split(' ')[0] || 'Otra')}</th></tr>${dif.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>` : '') +
+  (D.c ? `<p><b>Para separarlas en mano:</b> ${esc(D.c)}</p>` : '') +
+  `<p class="mute" id="fuente"></p>`;
+async function j(u){ const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+(async () => {
+  if (!n){ $('#B').innerHTML = '<div class="msg">Sin especie.</div>'; return; }
+  try {
+    const name = n.split(' / ')[0].replace(/\s*\(.*\)\s*/g, ' ').trim();
+    const t = await j('https://api.inaturalist.org/v1/taxa?locale=es&per_page=10&q=' + encodeURIComponent(name));
+    const tx = (t.results || []).find(r => r.name.toLowerCase() === name.toLowerCase()) || (t.results || [])[0];
+    if (!tx){ $('#B').innerHTML = '<div class="msg">iNaturalist no tiene esta especie.</div>'; return; }
+    const lic = 'cc-by,cc-by-nc,cc-by-sa,cc-by-nc-sa,cc0';
+    const base = `https://api.inaturalist.org/v1/observations?taxon_id=${tx.id}&quality_grade=research&photos=true&per_page=20&order_by=votes&photo_license=${lic}`;
+    let o = await j(base + '&swlat=35.8&swlng=-9.6&nelat=43.9&nelng=4.4');
+    if (!o.results?.length) o = await j(base);
+    const ph = [];
+    for (const ob of o.results || []) for (const p of (ob.photos || []).slice(0, 2)) if (p.url) ph.push({u:p.url.replace('/square.', '/large.'), a:p.attribution || '', l:(p.license_code || '').toUpperCase(), lugar:ob.place_guess || ''});
+    $('#B').innerHTML = ph.length ? ph.map(p => `<figure><img alt="${esc(n)}" loading="lazy" src="${esc(p.u)}"><figcaption>${esc(p.a)} · ${esc(p.l)}${p.lugar ? ' · ' + esc(p.lugar) : ''}</figcaption></figure>`).join('') : '<div class="msg">No hay fotos con licencia abierta.</div>';
+    nav($('#B'), $('#navB'));
+    $('#fuente').innerHTML = `Fotos de referencia: observaciones verificadas de <a href="https://www.inaturalist.org/taxa/${tx.id}" target="_blank" rel="noopener">iNaturalist</a>, de sus autores. Desliza cada mitad para ver más fotos.`;
+  } catch(e){ $('#B').innerHTML = '<div class="msg">No se han podido cargar las fotos de referencia. Comprueba la conexión.</div>'; }
+})();
+}
+</script>
+</body>
+</html>

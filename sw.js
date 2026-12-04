@@ -1,6 +1,6 @@
 // Guarda la portada (guía de campo) y el mapa para que funcionen sin cobertura.
-const C = 'setas-v3';
-const FILES = ['./', './index.html', './mapa.html', './especie.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
+const C = 'setas-v4';
+const FILES = ['./', './index.html', './mapa.html', './especie.html', './comparar.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
 const EXT = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(async c => { await c.addAll(FILES); for (const u of EXT){ try { await c.add(new Request(u, {mode:'cors'})); } catch(err){} } }));
