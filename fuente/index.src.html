@@ -152,7 +152,8 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
     <label><input type="file" accept="image/*" capture="environment" id="inCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Hacer foto</label>
     <label class="alt"><input type="file" accept="image/*" multiple id="inGal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Fotos del campo</label>
   </div>
-  <p class="hint">Un hallazgo es una seta: sube juntas sus fotos (sombrero, láminas o poros, pie con la base, corte y el sitio). La fecha y el lugar salen de la propia foto.</p>
+  <label class="chip" style="width:100%;justify-content:center;min-height:44px"><input type="file" multiple id="inArch" style="position:absolute;opacity:0;width:1px;height:1px">Fotos desde «Archivos» (conserva la ubicación)</label>
+  <p class="hint">Un hallazgo es una seta: sube juntas sus fotos (sombrero, láminas o poros, pie con la base, corte y el sitio). Android quita la ubicación a las fotos elegidas desde la galería; si las eliges desde «Archivos» (carpeta DCIM, Camera) la conservan.</p>
   <div id="status" class="hint" hidden></div>
   <div class="chips" id="filtrosH"></div>
   <div id="lista"></div>
@@ -352,11 +353,12 @@ async function nuevo(files){
     const ahora = new Date().toISOString();
     await ref(id).set({creado:ahora, actualizado:ahora, fecha:meta.fecha || ahora, lat:meta.lat ?? null, lon:meta.lon ?? null, gps:meta.lat != null ? "foto" : null, lugar:"", fotos, obs:{}, notas:"", ident:null, verif:{}, estado:"abierta", especieFinal:null, drive:null, autor:myId || null});
     busy(); abrir(id);
-    if (meta.lat == null) toast("Las fotos no traían ubicación: puedes ponerla a mano en el hallazgo.", 4500);
+    if (meta.lat == null) toast("Sin ubicación en las fotos. Si son de la galería, prueba con «Fotos desde Archivos»; si no, ponla a mano en «Dónde y cuándo».", 6500);
   } catch(e){ busy(); toast("No se pudieron subir las fotos."); }
 }
 $("#inCam").onchange = e => { nuevo([...e.target.files]); e.target.value = ""; };
 $("#inGal").onchange = e => { nuevo([...e.target.files]); e.target.value = ""; };
+$("#inArch").onchange = e => { const f = [...e.target.files].filter(x => /^image\//.test(x.type) || /\.(jpe?g|png|webp|heic)$/i.test(x.name)); if (!f.length) toast("Elige fotos (JPG)."); else nuevo(f); e.target.value = ""; };
 
 /* ---------- Semáforo ---------- */
 const edDe = c => (c && c.id && CATM[c.id]) ? CATM[c.id].e : (c?.comestibilidad || "");
@@ -454,7 +456,7 @@ function pintarDetalle(full){
     <div class="hero" id="dFotos"></div>
     <div class="wrap">
       <div id="dRes"></div>
-      <details class="fold"><summary>Dónde y cuándo</summary><div><div id="dLoc"></div>
+      <details class="fold" id="dLocW"><summary>Dónde y cuándo</summary><div><div id="dLoc"></div>
         <label class="field"><span>Paraje o referencia</span><input type="text" id="dLugar" placeholder="Por ejemplo, Sierra de Hornachuelos, junto al arroyo"></label>
         <label class="field"><span>Coordenadas a mano (pega «37.88, -4.77» o un enlace de Google Maps)</span><input type="text" id="dCoord"></label>
         <a class="small" href="${GH}mapa.html#elegir" target="_blank" rel="noopener">Buscar el punto en el mapa con satélite y copiar sus coordenadas</a></div></details>
@@ -470,6 +472,7 @@ function pintarDetalle(full){
       <div class="sos"><b>Intoxicación:</b> 112 · Toxicología 24 h <b>91 562 04 20</b></div>
     </div>`;
     $("#dBack").onclick = cerrar;
+    if (h.lat == null) $("#dLocW").open = true;
     $("#dLugar").value = h.lugar || "";
     $("#dLugar").onchange = e => guardar(h.id, {lugar:e.target.value.trim()});
     $("#dCoord").onchange = e => { const p = parseCoord(e.target.value); if (!p){ toast("No reconozco esas coordenadas."); return; } guardar(h.id, {lat:p[0], lon:p[1], gps:"manual"}); e.target.value = ""; toast("Ubicación guardada."); };
@@ -514,7 +517,7 @@ function pintarFotos(h){
 function pintarLoc(h){
   const el = $("#dLoc");
   const f = `<p style="margin:0 0 6px">${esc(fmtF(h.fecha))}</p>`;
-  if (h.lat == null){ el.innerHTML = f + `<p class="muted" style="margin:0">Sin coordenadas.</p>`; return; }
+  if (h.lat == null){ el.innerHTML = f + `<div class="box" style="margin:0"><b>Sin coordenadas.</b> Para ponerlas: en Google Maps mantén pulsado el sitio, toca las coordenadas que salen arriba para copiarlas y pégalas abajo. En el campo, el mapa satélite tiene «Mi posición» y «Copiar».</div>`; return; }
   const g = `https://www.google.com/maps?q=${h.lat},${h.lon}`;
   el.innerHTML = f + `<p style="margin:0">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} <span class="muted small">(${h.gps === "foto" ? "de la foto" : "puesta a mano"})</span></p>
    <div class="rowb"><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${GH}mapa.html#${enc([pt(h)])}" target="_blank" rel="noopener">Mapa satélite</a></div>`;

@@ -73,6 +73,10 @@ document.getElementById('yo').onclick = () => {
     const ll = [p.coords.latitude, p.coords.longitude];
     if (yo) yo.setLatLng(ll); else yo = L.circleMarker(ll, {radius:9, color:'#fff', weight:3, fillColor:'#1a73e8', fillOpacity:1}).addTo(map).bindPopup('Estás aquí');
     map.setView(ll, Math.max(map.getZoom(), 15));
+    const t = ll[0].toFixed(6) + ', ' + ll[1].toFixed(6);
+    pick.hidden = false;
+    pick.innerHTML = `<b>Estás en ${t}</b> <span style="color:#56645a">(precisión ${Math.round(p.coords.accuracy)} m)</span><br><button class="b" id="cpy" style="margin-top:8px">Copiar coordenadas</button> <span id="ok2"></span><div style="margin-top:6px">Pégalas en el hallazgo, en «Coordenadas a mano».</div>`;
+    document.getElementById('cpy').onclick = () => navigator.clipboard.writeText(t).then(() => document.getElementById('ok2').textContent = 'Copiadas').catch(() => document.getElementById('ok2').textContent = 'Cópialas a mano');
   }, () => alert('No se pudo obtener tu posición. Revisa el permiso de ubicación.'), {enableHighAccuracy:true, timeout:15000});
 };
 }
