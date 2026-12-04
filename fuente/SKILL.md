@@ -71,6 +71,10 @@ Los valores de `obs` son los de las fichas de la app (Hábitat: Encinar, Alcorno
 4. Para cambiar uno existente, léelo con `db_get` y escribe con `ifVersion` (`update` parcial).
 5. Confirma en una línea que está en la app.
 
+## Ubicación de los hallazgos
+
+Por orden: 1) las coordenadas de la propia foto (EXIF); el selector de la galería de Android las quita, «Fotos desde Archivos» y «Hacer foto» las conservan; 2) la posición del móvil que guarda el lanzador cada vez que se abre su icono, con o sin cobertura, y que pasa a la app en el enlace (`#geo-…`, colección `puntos`: `t`, `lat`, `lon`, `acc`, `autor`); la app la asigna sola al hallazgo sin coordenadas cuya foto esté a 45 minutos o menos (`gps: "movil"`, `gpsMin`, `gpsAcc`); 3) a mano. Las copias de las fotos que van a Drive llevan escritas la fecha y las coordenadas del hallazgo.
+
 ## Colaboradores
 
 Otras personas de confianza pueden subir hallazgos si Juan comparte la app con su correo con permiso de edición; necesitan cuenta de Claude propia y la identificación gasta su cuota. Cada hallazgo guarda `autor`; solo su autor o Juan lo borran. Drive y el mapa KML solo funcionan con la cuenta de Juan: los hallazgos ajenos se archivan cuando él pulsa «Ficha PDF» (filtro «Sin ficha PDF»).

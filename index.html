@@ -39,7 +39,9 @@ li{margin:4px 0}
     <p class="mute">La aplicación vive en Claude: allí se guardan los hallazgos, se identifican y se archivan en Drive. Este lanzador le da icono propio y, sin cobertura, abre la guía de campo de abajo.</p>
   </div>
   <div id="offline" hidden>
-    <div class="box warn"><b>Sin cobertura.</b> Haz las fotos con la cámara normal del móvil, con la ubicación activada. Cuando vuelvas a tener red, súbelas en «Fotos del campo» y la app sacará la fecha y el sitio de cada foto.</div>
+    <div class="box"><b id="posTit">Buscando tu posición…</b><div id="posTxt" class="mute"></div></div>
+    <div class="box warn"><b>Sin cobertura.</b> Haz las fotos con la cámara normal del móvil. Esta posición queda guardada y, cuando vuelvas a tener red y abras la app desde este icono, se asignará sola a las fotos que hagas por aquí (hasta 45 minutos antes o después).</div>
+    <button class="btn" id="otraVez">Guardar la posición otra vez</button>
     <button class="btn pri" id="reintentar">Reintentar conexión</button>
   </div>
 
@@ -83,14 +85,42 @@ async function hayRed(){
     clearTimeout(t); return true;
   } catch(e){ return false; }
 }
+// Posiciones del móvil: se guardan al abrir el icono (con o sin cobertura) y se pasan a la app en el enlace.
+const KEY = 'setas-puntos', DIA = 864e5;
+const leerP = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => Date.now() - x.t < 14 * DIA); } catch(e){ return []; } };
+const guardarP = l => { try { localStorage.setItem(KEY, JSON.stringify(l.slice(-80))); } catch(e){} };
+const b36 = v => (v < 0 ? 'N' : '') + Math.abs(Math.round(v)).toString(36);
+const codP = p => `${Math.round(p.t / 1000).toString(36)}A${b36(p.lat * 1e5)}O${b36(p.lon * 1e5)}P${b36(p.acc || 0)}`;
+const hashP = () => { const l = leerP().slice(-60); return l.length ? '#geo-' + l.map(codP).join('-') : ''; };
+function posicion(timeout){
+  return new Promise(ok => {
+    if (!navigator.geolocation) return ok(null);
+    navigator.geolocation.getCurrentPosition(p => ok({t:Date.now(), lat:p.coords.latitude, lon:p.coords.longitude, acc:Math.round(p.coords.accuracy || 0)}), () => ok(null), {enableHighAccuracy:true, timeout, maximumAge:60000});
+  });
+}
+const anotar = p => { if (p){ const l = leerP(); l.push(p); guardarP(l); } return p; };
+async function posOffline(){
+  const tit = document.getElementById('posTit'), txt = document.getElementById('posTxt');
+  tit.textContent = 'Buscando tu posición…'; txt.textContent = 'El GPS funciona sin cobertura; al aire libre tarda unos segundos.';
+  const p = anotar(await posicion(30000));
+  if (p){ tit.textContent = 'Posición guardada a las ' + new Date(p.t).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}); txt.textContent = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} · precisión ${p.acc} m · posiciones guardadas: ${leerP().length}`; }
+  else { tit.textContent = 'No se ha podido obtener la posición'; txt.textContent = 'Activa la ubicación del móvil y permite que esta app la use.'; }
+}
+document.getElementById('otraVez').onclick = posOffline;
 async function arrancar(){
   est.textContent = 'Comprobando conexión…';
   const red = await hayRed();
   document.getElementById('offline').hidden = red;
-  if (red && instalada){ est.textContent = 'Abriendo…'; location.replace(APP); return; }
+  if (red && instalada){
+    est.textContent = 'Guardando tu posición…';
+    anotar(await posicion(6000));
+    est.textContent = 'Abriendo…'; location.replace(APP + hashP()); return;
+  }
   document.getElementById('panel').hidden = !red;
   est.textContent = red ? (instalada ? 'Lista' : 'Instálala una vez y tendrás la app con su icono.') : 'Modo sin cobertura: guía de campo';
+  if (!red) posOffline();
 }
+document.getElementById('abrir').onclick = () => { document.getElementById('abrir').href = APP + hashP(); };
 document.getElementById('reintentar').onclick = arrancar;
 let aviso = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; const b = document.getElementById('instalar'); b.hidden = false; b.onclick = async () => { aviso.prompt(); await aviso.userChoice; aviso = null; b.hidden = true; }; });

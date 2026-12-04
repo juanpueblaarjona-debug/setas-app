@@ -243,7 +243,7 @@ const blobUrl = id => "/_blob/" + encodeURIComponent(id);
 const okUrl = u => typeof u === "string" && u.startsWith("https://") ? u : null;
 
 let db = null, sample = null, assets = null, mcp = null, dict = null, dl = null, usr = null, imgOK = false, maxImgs = 4;
-let H = [], curId = null, cfg = {}, myId = null, soyDueno = true, nombres = {};
+let H = [], P = [], curId = null, cfg = {}, myId = null, soyDueno = true, nombres = {};
 const blobs = new Map(), chains = new Map();
 
 function toast(t, ms = 3200){ const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", ms); }
@@ -335,6 +335,50 @@ async function subirFotos(files){
   return {fotos:out, meta};
 }
 
+/* ---------- Posiciones del móvil ---------- */
+// El lanzador instalado guarda la posición del móvil cada vez que se abre (también sin cobertura)
+// y la pasa en el enlace (#geo-…). Aquí se guardan y se asignan a los hallazgos sin coordenadas por la hora.
+const n36 = s => s[0] === "N" ? -parseInt(s.slice(1), 36) : parseInt(s, 36);
+function leerHashGeo(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h.startsWith("geo-")) return [];
+  const out = [];
+  for (const t of h.slice(4).split("-")){
+    const m = t.match(/^([0-9a-z]+)A(N?[0-9a-z]+)O(N?[0-9a-z]+)P([0-9a-z]+)$/);
+    if (!m) continue;
+    const sec = parseInt(m[1], 36), lat = n36(m[2]) / 1e5, lon = n36(m[3]) / 1e5, acc = parseInt(m[4], 36);
+    if (isFinite(sec) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) out.push({id:m[1] + (myId ? "-" + myId.slice(0, 12).replace(/[^A-Za-z0-9_-]/g, "") : ""), t:new Date(sec * 1000).toISOString(), lat, lon, acc});
+  }
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){ try { location.hash = ""; } catch(e2){} }
+  return out;
+}
+async function importarPuntos(){
+  const l = leerHashGeo(); if (!l.length || !db) return;
+  for (const p of l){ try { await db.collection("puntos").doc(p.id).set({t:p.t, lat:p.lat, lon:p.lon, acc:p.acc, autor:myId || null}); } catch(e){} }
+}
+const MAXMIN = 45;
+function puntoPara(h){
+  if (!h.fecha || !P.length) return null;
+  const t = new Date(h.fecha).getTime(); if (!isFinite(t)) return null;
+  let mejor = null;
+  for (const p of P){
+    if (p.autor && p.autor !== (h.autor || myId)) continue;
+    const d = Math.abs(new Date(p.t).getTime() - t) / 60000;
+    if (d <= MAXMIN && (!mejor || d < mejor.d)) mejor = {p, d};
+  }
+  return mejor;
+}
+const asignados = new Set();
+function autoUbicar(){
+  if (!db) return;
+  for (const h of H){
+    if (h.lat != null || asignados.has(h.id) || !esMio(h)) continue;
+    const m = puntoPara(h); if (!m) continue;
+    asignados.add(h.id);
+    guardar(h.id, {lat:+m.p.lat.toFixed(6), lon:+m.p.lon.toFixed(6), gps:"movil", gpsMin:Math.round(m.d), gpsAcc:m.p.acc ?? null});
+  }
+}
+
 /* ---------- Datos ---------- */
 const ref = id => db.collection("hallazgos").doc(id);
 function guardar(id, patch){
@@ -353,7 +397,7 @@ async function nuevo(files){
     const ahora = new Date().toISOString();
     await ref(id).set({creado:ahora, actualizado:ahora, fecha:meta.fecha || ahora, lat:meta.lat ?? null, lon:meta.lon ?? null, gps:meta.lat != null ? "foto" : null, lugar:"", fotos, obs:{}, notas:"", ident:null, verif:{}, estado:"abierta", especieFinal:null, drive:null, autor:myId || null});
     busy(); abrir(id);
-    if (meta.lat == null) toast("Sin ubicación en las fotos. Si son de la galería, prueba con «Fotos desde Archivos»; si no, ponla a mano en «Dónde y cuándo».", 6500);
+    if (meta.lat == null){ const m = puntoPara({fecha:meta.fecha || ahora, autor:myId || null}); if (m) toast(`Ubicación tomada de la posición del móvil (a ${Math.round(m.d)} min de la foto).`, 4500); else toast("Sin ubicación: ni la foto la traía ni hay posición del móvil de esa hora. Puedes ponerla en «Dónde y cuándo».", 6500); }
   } catch(e){ busy(); toast("No se pudieron subir las fotos."); }
 }
 $("#inCam").onchange = e => { nuevo([...e.target.files]); e.target.value = ""; };
@@ -519,7 +563,7 @@ function pintarLoc(h){
   const f = `<p style="margin:0 0 6px">${esc(fmtF(h.fecha))}</p>`;
   if (h.lat == null){ el.innerHTML = f + `<div class="box" style="margin:0"><b>Sin coordenadas.</b> Para ponerlas: en Google Maps mantén pulsado el sitio, toca las coordenadas que salen arriba para copiarlas y pégalas abajo. En el campo, el mapa satélite tiene «Mi posición» y «Copiar».</div>`; return; }
   const g = `https://www.google.com/maps?q=${h.lat},${h.lon}`;
-  el.innerHTML = f + `<p style="margin:0">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} <span class="muted small">(${h.gps === "foto" ? "de la foto" : "puesta a mano"})</span></p>
+  el.innerHTML = f + `<p style="margin:0">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} <span class="muted small">(${h.gps === "foto" ? "de la foto" : h.gps === "movil" ? `posición del móvil${h.gpsMin != null ? `, a ${h.gpsMin} min de la foto` : ""}${h.gpsAcc ? `, ±${h.gpsAcc} m` : ""}` : "puesta a mano"})</span></p>
    <div class="rowb"><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${GH}mapa.html#${enc([pt(h)])}" target="_blank" rel="noopener">Mapa satélite</a></div>`;
 }
 function luces(n){ return `<span class="lights"><i class="r ${n === "rojo" || n === "mortal" ? "on" : ""}"></i><i class="a ${n === "ambar" ? "on" : ""}"></i><i class="g ${n === "verde" ? "on" : ""}"></i></span>`; }
@@ -756,6 +800,22 @@ async function pintarMapa(){
 let mapRO = new ResizeObserver(() => { if ($("#v-mapa").classList.contains("on")) pintarMapa(); }); mapRO.observe($("#mapa"));
 
 /* ---------- Drive y ficha PDF ---------- */
+// Las copias que van a Drive llevan dentro la fecha y las coordenadas del hallazgo (EXIF), para Google Fotos y Drive.
+async function conGPS(blob, h){
+  if (h.lat == null) return blob;
+  try {
+    if (!window.piexif) await cargar("https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.js");
+    const durl = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(blob); });
+    const dms = v => { v = Math.abs(v); const d = Math.floor(v), mf = (v - d) * 60, m = Math.floor(mf), sc = Math.round((mf - m) * 60 * 100); return [[d, 1], [m, 1], [sc, 100]]; };
+    const f = new Date(h.fecha || Date.now()), z = n => String(n).padStart(2, "0");
+    const dt = `${f.getFullYear()}:${z(f.getMonth() + 1)}:${z(f.getDate())} ${z(f.getHours())}:${z(f.getMinutes())}:${z(f.getSeconds())}`;
+    const G = piexif.GPSIFD;
+    const ex = piexif.dump({"0th":{[piexif.ImageIFD.DateTime]:dt}, "Exif":{[piexif.ExifIFD.DateTimeOriginal]:dt}, "GPS":{[G.GPSLatitudeRef]:h.lat < 0 ? "S" : "N", [G.GPSLatitude]:dms(h.lat), [G.GPSLongitudeRef]:h.lon < 0 ? "W" : "E", [G.GPSLongitude]:dms(h.lon)}});
+    const out = piexif.insert(ex, durl), bin = atob(out.split(",")[1]), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], {type:"image/jpeg"});
+  } catch(e){ return blob; }
+}
 async function drive(tool, input){
   const r = await mcp.callTool("Google Drive", tool, input);
   let p = r.payload; if (typeof p === "string"){ try { p = JSON.parse(p); } catch(e){} }
@@ -913,7 +973,7 @@ async function fichaYArchivo(id){
       for (const f of h.fotos || []){
         i++; if (dv.fotos.includes(f.id)) continue;
         busy(`Guardando foto ${i} de ${h.fotos.length} en Drive…`);
-        await drive("create_file", {title:`${base} - foto ${i}.jpg`, base64Content:await contenido(await getBlob(f), `foto-${i}.jpg`, "image/jpeg"), contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:dv.folderId});
+        await drive("create_file", {title:`${base} - foto ${i}.jpg`, base64Content:await contenido(await conGPS(await getBlob(f), get(id)), `foto-${i}.jpg`, "image/jpeg"), contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:dv.folderId});
         dv.fotos.push(f.id); await guardar(id, {drive:{...dv}});
       }
     }
@@ -974,12 +1034,14 @@ pintarCat();
   if (sample){ const l = await sample.limits().catch(() => null); imgOK = !!l?.images; maxImgs = Math.min(l?.images?.maxCount || 4, 8); }
   engancharDictado();
   if (!db){ pintarLista(); return; }
+  importarPuntos();
+  db.collection("puntos").orderBy("t", "desc").limit(800).onSnapshot(s => { P = s.docs.map(d => ({id:d.id, ...d.data()})); autoUbicar(); }, () => {});
   status("Cargando hallazgos…");
   const timer = setTimeout(() => status("No llegan los datos todavía. Si no tienes cobertura, haz las fotos con la cámara y súbelas después."), 10000);
   db.collection("hallazgos").orderBy("fecha", "desc").onSnapshot(s => {
     if (!s.metadata.fromCache){ clearTimeout(timer); status(""); }
     H = s.docs.map(d => ({id:d.id, ...d.data()}));
-    pintarLista(); pintarCat(); pintarMapa(); resolverNombres();
+    pintarLista(); pintarCat(); pintarMapa(); resolverNombres(); autoUbicar();
     if (curId) pintarDetalle(false);
   }, e => { clearTimeout(timer); status("No se pueden leer los hallazgos en esta vista."); });
   db.doc("config/app").onSnapshot(s => { cfg = s.exists ? {...s.data()} : {}; }, () => {});
