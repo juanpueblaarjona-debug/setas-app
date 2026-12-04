@@ -7,23 +7,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: cuaderno de campo de un micólogo, sobrio y preciso; la seguridad manda sobre el adorno.
-   IDEA: la ficha de herbario: foto, nombre científico, semáforo y rasgos clave, una por hallazgo.
-   PICTURE: la propia herramienta: botones de cámara grandes arriba y las fichas con su foto y semáforo.
-   COLOUR and TYPE: verde bosque dominante, blanco, acento rojo amanita solo para peligro; Fraunces en títulos, Source Sans 3 en texto.
-   LAYOUT: una columna móvil con barra inferior de pestañas; en escritorio, columna central de 860 px. */
+/* VOICE: cuaderno de campo de un micólogo; la foto manda y el riesgo se ve de un vistazo.
+   IDEA: la ficha de herbario: foto grande, nombre, porcentaje en anillo y semáforo.
+   PICTURE: rejilla de fotos de hallazgos con su color; en la ficha, foto a sangre y tarjeta de resultado.
+   COLOUR and TYPE: verde bosque, blanco y los tres colores del semáforo; Fraunces en títulos, Source Sans 3 en texto.
+   LAYOUT: una columna móvil con barra inferior; en escritorio, columna central de 900 px. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0e1411);--soft:light-dark(#eef3ef,#17201b);--line:light-dark(#d8e1da,#2a362f);
 --ink:light-dark(#17201a,#e7ede9);--mute:light-dark(#56645a,#9fb0a5);--forest:light-dark(#1f4d3a,#7cc49d);
 --forestInk:light-dark(#ffffff,#0e1411);--red:light-dark(#c4321f,#ff7a63);
---ok:#2f8f5b;--warn:#d69a05;--bad:#c62828;--dead:#111;--gray:#8a958d}
+--ok:#2f8f5b;--warn:#d69a05;--bad:#c62828;--dead:#151515;--gray:#7d8a81}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
 h1{font-size:30px}h2{font-size:22px}h3{font-size:18px}
 a{color:var(--forest)}
-.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
 header.top{background:var(--forest);color:var(--forestInk);padding:calc(14px + env(safe-area-inset-top)) 0 18px}
 header.top p{margin:4px 0 0;opacity:.85;font-size:15px}
 .view{display:none;padding:16px 0 24px}.view.on{display:block}
@@ -35,47 +35,88 @@ nav.tabs button.on{color:var(--forest)}
 .btn.pri{background:var(--forest);color:var(--forestInk);border-color:var(--forest)}
 .btn.danger{color:var(--red)}
 .btn:disabled{opacity:.5;cursor:default}
-.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
+.btn svg{width:20px;height:20px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
 .cam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:8px}
-.cam label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;border-radius:18px;background:var(--forest);color:var(--forestInk);font:700 18px "Source Sans 3",sans-serif;cursor:pointer;text-align:center;padding:12px}
+.cam label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:110px;border-radius:18px;background:var(--forest);color:var(--forestInk);font:700 18px "Source Sans 3",sans-serif;cursor:pointer;text-align:center;padding:12px}
 .cam label.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
-.cam svg{width:40px;height:40px}
+.cam svg{width:38px;height:38px}
 .cam input{position:absolute;opacity:0;width:1px;height:1px}
-.hint{color:var(--mute);font-size:14px;margin:6px 0 18px}
-.list{display:grid;gap:10px}
-.card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--bg);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
-.card img,.card .ph{width:84px;height:84px;object-fit:cover;border-radius:10px;background:var(--soft)}
-.card .t{font-weight:700;font-size:17px}
-.card .s{color:var(--mute);font-size:14px}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:6px;flex:none}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;min-height:40px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--forest);color:var(--forestInk);border-color:var(--forest)}
+/* Rejilla de hallazgos */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
+.tile{position:relative;border:0;padding:0;border-radius:16px;overflow:hidden;cursor:pointer;background:var(--soft);aspect-ratio:3/4;color:#fff;text-align:left;font:inherit;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .shade{position:absolute;inset:auto 0 0 0;padding:34px 10px 10px;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.tile .nm{font-weight:700;font-size:16px;line-height:1.2}
+.tile .sc{font-size:13px;font-style:italic;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .mt{font-size:12px;opacity:.85}
+.tile .pill{position:absolute;top:8px;left:8px;padding:4px 9px;border-radius:999px;font-weight:700;font-size:13px;color:#fff;display:flex;align-items:center;gap:5px}
+.tile .pdf{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 7px;font-size:12px;font-weight:700}
+.bg-verde{background:var(--ok)}.bg-ambar{background:var(--warn);color:#1b1500!important}.bg-rojo{background:var(--bad)}.bg-gris{background:var(--gray)}.bg-mortal{background:var(--dead)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;flex:none}
 .n-verde{background:var(--ok)}.n-ambar{background:var(--warn)}.n-rojo{background:var(--bad)}.n-gris{background:var(--gray)}.n-mortal{background:var(--dead);box-shadow:0 0 0 2px var(--bad)}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+/* Ficha del hallazgo */
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;display:none;padding-bottom:40px}
 .sheet.on{display:block}
-.sheet .bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;z-index:2}
+.sheet .bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;z-index:3}
 .sheet .bar h2{flex:1;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sec{margin:18px 0}
-.sec>h3{margin-bottom:8px}
-.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
-.photos img{height:180px;width:auto;max-width:80vw;border-radius:12px;scroll-snap-align:start;flex:none;object-fit:cover;background:var(--soft)}
-.photos .add{flex:none;width:120px;height:180px;border:2px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mute);cursor:pointer;font-weight:600;text-align:center}
-.sem{border-radius:18px;padding:16px;color:#fff;display:grid;gap:4px}
-.sem.verde{background:var(--ok)}.sem.ambar{background:var(--warn);color:#1b1500}.sem.rojo{background:var(--bad)}.sem.gris{background:var(--gray)}.sem.mortal{background:var(--dead)}
-.sem .big{font:700 26px Fraunces,Georgia,serif;line-height:1.1}
-.sem .pct{font:700 44px "Source Sans 3",sans-serif;line-height:1}
-.sem .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-.sem i{font-style:italic}
-.why{margin:10px 0 0;padding-left:18px;font-size:15px}
-.cand{display:grid;gap:6px}
-.cand .r{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px;align-items:center}
+.hero{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;background:#000}
+.hero img{height:min(56vh,420px);width:auto;max-width:100%;object-fit:contain;scroll-snap-align:center;flex:none;background:#000}
+.hero .add{flex:none;width:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#ddd;cursor:pointer;font-weight:600;text-align:center;border:2px dashed #555;border-radius:12px;margin:10px}
+.res{border-radius:20px;padding:16px;color:#fff;margin-top:-28px;position:relative;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.res.ambar{color:#1b1500}
+.res .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.res .est{font-weight:700;font-size:14px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.res .sp{font:700 26px Fraunces,Georgia,serif;line-height:1.1;margin-top:4px}
+.res .sci{font-style:italic;opacity:.92}
+.res .grp{font-size:14px;margin-top:6px;opacity:.95}
+.ring{--p:0;width:92px;height:92px;border-radius:50%;background:conic-gradient(currentColor calc(var(--p)*1%),rgba(255,255,255,.28) 0);display:grid;place-items:center;flex:none}
+.res.ambar .ring{background:conic-gradient(#1b1500 calc(var(--p)*1%),rgba(0,0,0,.15) 0)}
+.ring b{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:700 24px "Source Sans 3",sans-serif;background:rgba(0,0,0,.22)}
+.res.ambar .ring b{background:rgba(255,255,255,.35)}
+.lights{display:inline-flex;gap:5px;background:rgba(0,0,0,.35);padding:4px 6px;border-radius:999px}
+.lights i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.22)}
+.lights i.on{box-shadow:0 0 0 2px #fff}
+.lights i.g.on{background:#3fd17e}.lights i.a.on{background:#ffc21a}.lights i.r.on{background:#ff4b3a}
+.tagline{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.e-excelente,.e-comestible{background:#dff1e6;color:#185c36}.e-precaucion{background:#fbefc8;color:#6b4d00}.e-sin_valor{background:#e7eae8;color:#3f4a43}.e-toxica{background:#fbdcd8;color:#8e1d12}.e-mortal{background:#1a1a1a;color:#fff}
+.sec{margin:20px 0}
+.sec>h3{margin-bottom:10px}
+.risk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+.risk span{padding:8px 4px;text-align:center;font-weight:700;font-size:13px;border-radius:8px;background:var(--soft);color:var(--mute)}
+.risk span.on{color:#fff}.risk span.on.r0{background:var(--ok)}.risk span.on.r1{background:var(--warn);color:#1b1500}.risk span.on.r2{background:var(--bad)}.risk span.on.r3{background:var(--dead)}
+.why{margin:0;padding:12px 14px 12px 32px;border-radius:14px;background:var(--soft);font-size:15px}
+.why li{margin:3px 0}
+.conf{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.conf .hd{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap}
+.conf .hd b{font-size:17px}
+.conf .hd .st{margin-left:auto;font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px}
+.st.ok{background:#dff1e6;color:#185c36}.st.pend{background:#fbdcd8;color:#8e1d12}
+.conf .sind{padding:0 12px 8px;font-size:14px;color:var(--mute)}
+.conf table{width:100%;border-collapse:collapse;font-size:14px}
+.conf th,.conf td{padding:7px 10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.conf th{font-size:12px;color:var(--mute);font-weight:700;background:var(--soft)}
+.conf td:first-child{font-weight:700;width:28%}
+.conf .ck{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line);background:var(--soft);cursor:pointer}
+.conf .ck input{width:22px;height:22px;flex:none;accent-color:var(--forest);margin-top:1px}
+.cand{display:grid;gap:8px}
+.cand .r{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px;align-items:center}
 .cand .b{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;grid-column:1/-1}
 .cand .b span{display:block;height:100%}
 .cand .p{text-align:right;font-weight:700;white-space:nowrap}
-.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.e-excelente,.e-comestible{background:#dff1e6;color:#185c36}.e-precaucion{background:#fbefc8;color:#6b4d00}.e-sin_valor{background:#e7eae8;color:#3f4a43}.e-toxica{background:#fbdcd8;color:#8e1d12}.e-mortal{background:#1a1a1a;color:#fff}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 12px;min-height:40px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer}
-.chip.on{background:var(--forest);color:var(--forestInk);border-color:var(--forest)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acts .btn{width:100%}
+details.fold{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:var(--bg)}
+details.fold>summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+details.fold>summary::after{content:"＋";color:var(--mute)}
+details.fold[open]>summary::after{content:"－"}
+details.fold>div{padding:0 14px 14px}
 .field{display:grid;gap:4px;margin:10px 0}
 .field>span{font-weight:700;font-size:14px;color:var(--mute)}
 input[type=text],input[type=search],select,textarea{width:100%;font:16px "Source Sans 3",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
@@ -83,8 +124,11 @@ textarea{min-height:96px;resize:vertical}
 .check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--forest)}
 .box{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft)}
-.box.warn{border-color:#e9b9b1;background:light-dark(#fff3f1,#2a1512)}
 .rowb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.list{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--bg);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.card img,.card .ph{width:84px;height:84px;object-fit:cover;border-radius:10px;background:var(--soft)}
+.card .t{font-weight:700;font-size:17px}.card .s{color:var(--mute);font-size:14px}
 .mapbox{position:relative;height:min(62vh,520px);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:light-dark(#e9f1f4,#121c20)}
 .mapbox svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;max-width:92vw;font-weight:600;display:none}
@@ -92,11 +136,10 @@ textarea{min-height:96px;resize:vertical}
 .busy div{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px 22px;max-width:360px;font-weight:600}
 .sos{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;font-size:15px;color:var(--mute)}
 .sos b{color:var(--ink);white-space:nowrap}
-.muted{color:var(--mute)}
-.small{font-size:14px}
+.muted{color:var(--mute)}.small{font-size:14px}
 dl.ficha{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;margin:0}
 dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:0}
-@media(max-width:600px){h1{font-size:26px}dl.ficha{grid-template-columns:minmax(0,1fr)}dl.ficha dt{margin-top:6px}.sem .pct{font-size:38px}}
+@media(max-width:600px){h1{font-size:26px}dl.ficha{grid-template-columns:minmax(0,1fr)}dl.ficha dt{margin-top:6px}.res .sp{font-size:22px}.ring{width:80px;height:80px}.ring b{width:62px;height:62px;font-size:21px}.conf td:first-child{width:32%}}
 @media(prefers-reduced-motion:no-preference){.sheet.on{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
 </style>
 </head>
@@ -109,9 +152,10 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
     <label><input type="file" accept="image/*" capture="environment" id="inCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Hacer foto</label>
     <label class="alt"><input type="file" accept="image/*" multiple id="inGal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Fotos del campo</label>
   </div>
-  <p class="hint">Un hallazgo es una seta: sube juntas sus fotos (sombrero, láminas o poros, pie entero con la base, corte y el sitio). La fecha y el lugar se sacan de la propia foto si la cámara guardó la ubicación.</p>
+  <p class="hint">Un hallazgo es una seta: sube juntas sus fotos (sombrero, láminas o poros, pie con la base, corte y el sitio). La fecha y el lugar salen de la propia foto.</p>
   <div id="status" class="hint" hidden></div>
-  <div class="list" id="lista"></div>
+  <div class="chips" id="filtrosH"></div>
+  <div id="lista"></div>
 </section>
 
 <section class="view" id="v-mapa">
@@ -138,16 +182,20 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
   <div class="sec"><h3>Qué fotografiar</h3>
   <ol><li>El sombrero desde arriba, con luz natural.</li><li>Debajo del sombrero: láminas, poros, pliegues o aguijones.</li><li>El pie entero, sacando la seta con la base. Escarba con cuidado: la volva suele quedar enterrada.</li><li>Un corte longitudinal, para ver la carne y si cambia de color.</li><li>El sitio: árbol cercano, suelo o madera donde crece.</li><li>Si puedes, la esporada (sombrero boca abajo sobre papel blanco y negro unas horas).</li></ol>
   <p class="small muted">Activa en la cámara del móvil la opción de guardar la ubicación: así cada foto trae sus coordenadas aunque no haya cobertura.</p></div>
-  <div class="sec"><h3>Cómo se lee el semáforo</h3>
-  <p><span class="dot n-verde"></span><b>Verde.</b> Identificación fiable (90 % o más) de una especie comestible, con fotos de láminas, pie y base, sin candidatas tóxicas y con las comprobaciones en mano marcadas. Aun así, confírmala en mano antes de comer.</p>
-  <p><span class="dot n-ambar"></span><b>Ámbar.</b> Probable, pero falta algo: fiabilidad menor del 90 %, faltan fotos, quedan comprobaciones o la especie tiene reservas.</p>
-  <p><span class="dot n-rojo"></span><b>Rojo.</b> Tóxica, no identificada (menos del 50 %) o con una confusión mortal plausible.</p>
-  <p><span class="dot n-mortal"></span><b>Negro.</b> Especie mortal.</p>
-  <p class="small muted">Las reglas son fijas y no dependen de la respuesta de cada identificación: la comestibilidad sale siempre de la ficha del catálogo cuando la especie está en él.</p></div>
+  <div class="sec"><h3>Cómo se lee la ficha</h3>
+  <p><b>El porcentaje</b> es la fiabilidad con la que se reconoce la especie, como la daría un micólogo con esas fotos. Debajo va el grupo (género o sección), que suele tener más certeza que la especie.</p>
+  <p><b>El riesgo de toxicidad</b> es otra cosa: la probabilidad de que la seta sea en realidad una tóxica o mortal con la que se confunde. Cada confusión peligrosa sale con una tabla de diferencias, su síndrome y la comprobación que la descarta.</p>
+  <p><span class="dot n-verde"></span> <b>Verde:</b> especie comestible bien reconocida, riesgo bajo y todas las confusiones peligrosas descartadas, en las fotos o en mano.</p>
+  <p><span class="dot n-ambar"></span> <b>Ámbar:</b> falta descartar alguna confusión peligrosa (marca su comprobación cuando la hagas), hay un riesgo medio o la especie tiene reservas.</p>
+  <p><span class="dot n-rojo"></span> <b>Rojo:</b> tóxica, no identificada o con riesgo alto.</p>
+  <p><span class="dot n-mortal"></span> <b>Negro:</b> especie mortal.</p>
+  <p class="small muted">La comestibilidad sale de la ficha del catálogo cuando la especie está en él. Una amanita mortal nunca se da por descartada sin ver la base del pie.</p></div>
   <div class="sec"><h3>Reglas que no se saltan</h3>
   <ul><li>Ninguna seta blanca con láminas blancas, anillo y volva se come sin un experto delante.</li><li>Todo «parasol» de menos de 10 cm se descarta: puede ser una lepiota mortal.</li><li>Las setas naranjas en matas sobre olivo o encina son Omphalotus, no rebozuelos.</li><li>No hay trucos caseros (ajo, plata, mordiscos de animales) que distingan una tóxica.</li><li>Nunca mezcles en la cesta una dudosa con las buenas.</li></ul></div>
+  <div class="sec"><h3>Ficha en PDF</h3>
+  <p>En cada hallazgo, «Ficha PDF» genera la ficha con fotos, identificación, riesgo y confusiones. La guarda en tu carpeta «Setas» de Drive junto con las fotos y te deja descargarla.</p></div>
   <div class="sec"><h3>Comprobar en otras webs</h3>
-  <p>Cada ficha enlaza a fotos de referencia publicadas en iNaturalist con licencia abierta. Para una segunda opinión independiente, sube las fotos a <a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">iNaturalist</a>, que propone especie con su propio reconocimiento y la revisa su comunidad.</p></div>
+  <p>Cada ficha enlaza a fotos de referencia publicadas en iNaturalist con licencia abierta. Para una segunda opinión independiente, sube las fotos a <a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">iNaturalist</a>.</p></div>
   <div class="sec"><h3>La aplicación en el móvil</h3>
   <p>Instálala desde <a id="ghLink" href="#" target="_blank" rel="noopener">el lanzador</a> con Chrome: «Instalar aplicación». Sin cobertura, el icono abre una guía de campo que funciona sin conexión.</p></div>
 </section>
@@ -175,6 +223,8 @@ const GH = "https://juanpueblaarjona-debug.github.io/setas-app/";
 const APP_URL = "/*APP_URL*/";
 const ED = {excelente:"Comestible excelente",comestible:"Comestible",precaucion:"Con reservas",sin_valor:"Sin interés",toxica:"Tóxica",mortal:"Mortal"};
 const HIM = {laminas:"Láminas",poros:"Poros",pliegues:"Pliegues",aguijones:"Aguijones",otro:"Otra forma"};
+const NIV = {verde:"Verde", ambar:"Ámbar", rojo:"Rojo", gris:"Sin identificar", mortal:"Mortal"};
+const RIESGO = ["Bajo","Medio","Alto","Muy alto"];
 const OBS = [
  ["habitat","Hábitat",["Encinar","Alcornocal","Pinar","Castañar","Robledal","Eucaliptal","Olivar","Pradera","Jaral","Ribera","Dunas","Jardín"],true],
  ["sustrato","Crece sobre",["Suelo","Madera","Musgo","Hojarasca","Estiércol"]],
@@ -191,8 +241,8 @@ const fmtF = iso => { try { return new Date(iso).toLocaleDateString("es-ES",{day
 const blobUrl = id => "/_blob/" + encodeURIComponent(id);
 const okUrl = u => typeof u === "string" && u.startsWith("https://") ? u : null;
 
-let db = null, sample = null, assets = null, mcp = null, dict = null, imgOK = false, maxImgs = 4;
-let H = [], curId = null, cfg = {};
+let db = null, sample = null, assets = null, mcp = null, dict = null, dl = null, usr = null, imgOK = false, maxImgs = 4;
+let H = [], curId = null, cfg = {}, myId = null, soyDueno = true, nombres = {};
 const blobs = new Map(), chains = new Map();
 
 function toast(t, ms = 3200){ const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", ms); }
@@ -300,7 +350,7 @@ async function nuevo(files){
     const {fotos, meta} = await subirFotos(files);
     const id = "h" + Date.now().toString(36);
     const ahora = new Date().toISOString();
-    await ref(id).set({creado:ahora, actualizado:ahora, fecha:meta.fecha || ahora, lat:meta.lat ?? null, lon:meta.lon ?? null, gps:meta.lat != null ? "foto" : null, lugar:"", fotos, obs:{}, notas:"", ident:null, verif:{}, estado:"abierta", especieFinal:null, drive:null});
+    await ref(id).set({creado:ahora, actualizado:ahora, fecha:meta.fecha || ahora, lat:meta.lat ?? null, lon:meta.lon ?? null, gps:meta.lat != null ? "foto" : null, lugar:"", fotos, obs:{}, notas:"", ident:null, verif:{}, estado:"abierta", especieFinal:null, drive:null, autor:myId || null});
     busy(); abrir(id);
     if (meta.lat == null) toast("Las fotos no traían ubicación: puedes ponerla a mano en el hallazgo.", 4500);
   } catch(e){ busy(); toast("No se pudieron subir las fotos."); }
@@ -312,84 +362,111 @@ $("#inGal").onchange = e => { nuevo([...e.target.files]); e.target.value = ""; }
 const edDe = c => (c && c.id && CATM[c.id]) ? CATM[c.id].e : (c?.comestibilidad || "");
 const nombreDe = c => c ? ((c.id && CATM[c.id]) ? CATM[c.id].n : (c.nombre || "")) : "";
 const comunDe = c => c ? ((c.id && CATM[c.id]) ? CATM[c.id].c.split(",")[0] : (c.comun || "")) : "";
+const comible = e => e === "excelente" || e === "comestible";
+// Una confusión peligrosa está pendiente salvo que las fotos la descarten o se haya marcado su comprobación.
+// Regla fija: una amanita mortal nunca se da por descartada por foto si no se ve la base del pie.
+function confPend(h, c, i){
+  if ((h.verif || {})["c" + i]) return false;
+  if (!["mortal","toxica"].includes(c.gravedad)) return false;
+  const v = h.ident?.vistas || {};
+  const amanitaMortal = c.gravedad === "mortal" && /amanita/i.test(c.nombre || c.id || "");
+  if (c.estado === "descartada" && !(amanitaMortal && !v.base_volva)) return false;
+  return true;
+}
 function evaluar(h){
-  const r = {nivel:"gris", titulo:"Sin identificar", pct:null, top:null, ed:"", motivos:[]};
+  const r = {nivel:"gris", titulo:"Sin identificar", pct:null, grupo:null, top:null, ed:"", motivos:[], riesgo:null, pend:[]};
   if (h.estado === "descartada"){ r.titulo = "Descartada"; return r; }
   if (h.estado === "micologo" && h.especieFinal && CATM[h.especieFinal]){
     const s = CATM[h.especieFinal]; r.top = {id:s.id}; r.ed = s.e;
-    r.nivel = s.e === "mortal" ? "mortal" : ["toxica"].includes(s.e) ? "rojo" : ["excelente","comestible"].includes(s.e) ? "verde" : "ambar";
+    r.nivel = s.e === "mortal" ? "mortal" : s.e === "toxica" ? "rojo" : comible(s.e) ? "verde" : "ambar";
     r.titulo = "Confirmada por micólogo"; return r;
   }
   const id = h.ident; if (!id || !Array.isArray(id.candidatos) || !id.candidatos.length) return r;
-  const c = id.candidatos, top = c[0]; r.top = top; r.pct = Math.round(+top.prob || 0); r.ed = edDe(top);
-  const peligrosas = c.slice(1).filter(x => ["mortal","toxica"].includes(edDe(x)) && (+x.prob || 0) >= 5);
-  if (r.pct < 50){ r.nivel = "rojo"; r.titulo = "No identificada con fiabilidad"; return r; }
+  const c = id.candidatos, top = c[0];
+  r.top = top; r.pct = Math.round(+top.prob || 0); r.ed = edDe(top);
+  if (id.grupo?.nombre) r.grupo = {nombre:id.grupo.nombre, prob:Math.round(+id.grupo.prob || 0), ed:id.grupo.comestibilidad || ""};
+  const conf = Array.isArray(id.confusiones) ? id.confusiones : [];
+  r.pend = conf.map((x, i) => ({c:x, i})).filter(x => confPend(h, x.c, x.i));
+  const otras = c.slice(1).filter(x => ["mortal","toxica"].includes(edDe(x))).reduce((s, x) => s + (+x.prob || 0), 0);
+  const pt = id.riesgo && isFinite(+id.riesgo.prob_toxica) ? +id.riesgo.prob_toxica : otras;
+  r.riesgo = {prob:Math.round(pt), nivel:pt >= 30 ? 3 : pt >= 15 ? 2 : pt >= 3 ? 1 : 0, texto:id.riesgo?.explicacion || ""};
+  if (r.pend.some(x => x.c.gravedad === "mortal") && r.riesgo.nivel < 1) r.riesgo.nivel = 1;
+  const gp = r.grupo?.prob || 0, grupoBueno = gp >= 85 && comible(r.grupo?.ed);
   if (r.ed === "mortal"){ r.nivel = "mortal"; r.titulo = "Mortal"; return r; }
   if (r.ed === "toxica"){ r.nivel = "rojo"; r.titulo = "Tóxica"; return r; }
-  if (peligrosas.some(x => edDe(x) === "mortal" && (+x.prob || 0) >= 10)){ r.nivel = "rojo"; r.titulo = "Posible confusión mortal"; r.motivos.push("Una candidata mortal tiene una probabilidad del 10 % o más."); return r; }
+  if (r.pct < 40 && gp < 60){ r.nivel = "rojo"; r.titulo = "No identificada"; return r; }
+  if (pt >= 15){ r.nivel = "rojo"; r.titulo = "Riesgo alto de toxicidad"; return r; }
+  if (c.slice(1).some(x => edDe(x) === "mortal" && (+x.prob || 0) >= 10)){ r.nivel = "rojo"; r.titulo = "Posible confusión mortal"; return r; }
+  r.pend.forEach(x => r.motivos.push(`Descartar ${nombreDe(x.c)} (${x.c.gravedad === "mortal" ? "mortal" : "tóxica"}): ${x.c.comprobacion || x.c.como_descartar || "ver la comparación"}`));
+  if (pt >= 3) r.motivos.push(`Riesgo de toxicidad estimado del ${Math.round(pt)} %.`);
+  if (r.pct < 70 && !grupoBueno) r.motivos.push(`La especie se reconoce al ${r.pct} %; hace falta un 70 % o un grupo comestible claro.`);
+  if (r.ed === "precaucion") r.motivos.push("Especie con reservas: lee la ficha.");
   if (r.ed === "sin_valor"){ r.nivel = "ambar"; r.titulo = "Sin interés culinario"; return r; }
-  const v = id.vistas || {}, ficha = top.id && CATM[top.id];
-  const confMortal = ficha ? ficha.x.some(x => CATM[x]?.e === "mortal") : true;
-  const necesitaBase = confMortal || /^amanita/i.test(nombreDe(top));
-  if (r.pct < 90) r.motivos.push(`La fiabilidad es del ${r.pct} %; para verde hace falta el 90 %.`);
-  if (!v.himenio) r.motivos.push("Falta una foto de las láminas, poros o pliegues.");
-  if (!v.pie) r.motivos.push("Falta una foto del pie completo.");
-  if (necesitaBase && !v.base_volva) r.motivos.push("Falta una foto de la base del pie desenterrada (volva).");
-  peligrosas.forEach(x => r.motivos.push(`${nombreDe(x)} (${ED[edDe(x)].toLowerCase()}) sigue en un ${Math.round(x.prob)} %.`));
-  if (!ficha) r.motivos.push("La especie no está en el catálogo: la comestibilidad no sale de una ficha contrastada.");
-  if (r.ed === "precaucion") r.motivos.push("Es una especie con reservas: lee la ficha.");
-  const ver = Array.isArray(id.verificar) ? id.verificar : [];
-  const done = h.estado === "confirmada";
-  const pend = ver.filter((_, i) => !(h.verif || {})[i]);
-  if (!done && pend.length) r.motivos.push(`Quedan ${pend.length} comprobaciones en mano por marcar.`);
-  if (!r.motivos.length){ r.nivel = "verde"; r.titulo = "Identificación fiable"; }
-  else { r.nivel = "ambar"; r.titulo = r.ed === "precaucion" ? "Comestible con reservas" : "Probable, sin confirmar"; }
+  if (!r.motivos.length && comible(r.ed)){ r.nivel = "verde"; r.titulo = "Identificación fiable"; }
+  else { r.nivel = "ambar"; r.titulo = r.pend.length ? "Falta descartar confusiones" : r.ed === "precaucion" ? "Comestible con reservas" : "Con dudas"; }
   return r;
 }
 
 /* ---------- Lista ---------- */
 function tituloDe(h){ const e = evaluar(h); return e.top ? (comunDe(e.top) || nombreDe(e.top)) : "Sin identificar"; }
+const esMio = h => !h.autor || !myId || h.autor === myId;
+let filtroH = "todos";
+function chipsH(){
+  const n = k => H.filter(h => k === "todos" ? true : k === "mios" ? esMio(h) : k === "archivar" ? !h.drive?.fichaId : evaluar(h).nivel === k || (k === "rojo" && evaluar(h).nivel === "mortal")).length;
+  const ops = [["todos","Todos"],["verde","Verdes"],["ambar","Ámbar"],["rojo","Rojos"]];
+  if (H.some(h => !esMio(h))) ops.splice(1, 0, ["mios","Míos"]);
+  if (soyDueno && mcp) ops.push(["archivar","Sin ficha PDF"]);
+  $("#filtrosH").innerHTML = H.length ? ops.map(([k, t]) => `<button class="chip ${k === filtroH ? "on" : ""}" data-f="${k}">${["verde","ambar","rojo"].includes(k) ? `<span class="dot n-${k}"></span>` : ""}${t} <span class="muted small">${n(k)}</span></button>`).join("") : "";
+}
+$("#filtrosH").onclick = e => { const b = e.target.closest(".chip"); if (!b) return; filtroH = b.dataset.f; pintarLista(); };
 function pintarLista(){
-  const el = $("#lista");
+  const el = $("#lista"); chipsH();
   if (!db){ el.innerHTML = `<div class="empty">Para guardar hallazgos abre la aplicación con tu cuenta de Claude.</div>`; return; }
   if (!H.length){ el.innerHTML = `<div class="empty">Todavía no hay hallazgos. Haz una foto o sube las del campo.</div>`; return; }
-  el.innerHTML = H.map(h => {
+  const l = H.filter(h => { const n = evaluar(h).nivel; return filtroH === "todos" || (filtroH === "mios" ? esMio(h) : filtroH === "archivar" ? !h.drive?.fichaId : n === filtroH || (filtroH === "rojo" && n === "mortal")); });
+  if (!l.length){ el.innerHTML = `<div class="empty">Ningún hallazgo con ese filtro.</div>`; return; }
+  el.innerHTML = `<div class="grid">` + l.map(h => {
     const e = evaluar(h), f = h.fotos?.[0];
-    const sub = [fmtF(h.fecha), h.lugar].filter(Boolean).join(" · ");
-    return `<button class="card" data-id="${esc(h.id)}">${f ? `<img alt="" loading="lazy" src="${blobUrl(f.id)}">` : `<div class="ph"></div>`}
-      <div><div class="t"><span class="dot n-${e.nivel}"></span>${esc(tituloDe(h))}${e.pct != null ? ` <span class="muted">${e.pct} %</span>` : ""}</div>
-      <div class="s">${e.top ? `<i>${esc(nombreDe(e.top))}</i> · ` : ""}${esc(e.titulo)}</div><div class="s">${esc(sub)}${h.lat != null ? " · con ubicación" : ""}</div></div></button>`;
-  }).join("");
+    const meta = [fmtF(h.fecha), h.lugar].filter(Boolean).join(" · ");
+    const autor = !esMio(h) && nombres[h.autor] ? ` · ${nombres[h.autor]}` : "";
+    return `<button class="tile" data-id="${esc(h.id)}">${f ? `<img alt="" loading="lazy" src="${blobUrl(f.id)}">` : ""}
+      <span class="pill bg-${e.nivel}">${e.pct != null ? e.pct + " %" : esc(NIV[e.nivel])}</span>${h.drive?.fichaId ? `<span class="pdf">PDF</span>` : ""}
+      <span class="shade"><div class="nm">${esc(tituloDe(h))}</div>${e.top ? `<div class="sc">${esc(nombreDe(e.top))}</div>` : ""}<div class="mt">${esc(meta + autor)}</div></span></button>`;
+  }).join("") + `</div>`;
 }
-$("#lista").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) abrir(c.dataset.id); });
+$("#lista").addEventListener("click", e => { const c = e.target.closest(".tile"); if (c) abrir(c.dataset.id); });
 
 /* ---------- Detalle ---------- */
 function abrir(id, n = 0){ const h = get(id); if (!h){ if (n < 15) setTimeout(() => abrir(id, n + 1), 300); return; } curId = id; pintarDetalle(true); $("#det").classList.add("on"); $("#det").scrollTop = 0; }
 function cerrar(){ curId = null; $("#det").classList.remove("on"); }
+const ICO = {
+  cam:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>`,
+  pdf:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14h6M9 18h6"/></svg>`,
+  img:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>`,
+  ext:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>`
+};
 
 function pintarDetalle(full){
   const h = get(curId); if (!h) return;
   const el = $("#det");
   if (full){
     el.innerHTML = `<div class="bar"><button class="btn" id="dBack" aria-label="Volver">←</button><h2 id="dTit"></h2></div>
+    <div class="hero" id="dFotos"></div>
     <div class="wrap">
-      <div class="sec"><div class="photos" id="dFotos"></div></div>
-      <div class="sec" id="dRes"></div>
-      <div class="sec"><h3>Dónde y cuándo</h3><div id="dLoc"></div>
+      <div id="dRes"></div>
+      <details class="fold"><summary>Dónde y cuándo</summary><div><div id="dLoc"></div>
         <label class="field"><span>Paraje o referencia</span><input type="text" id="dLugar" placeholder="Por ejemplo, Sierra de Hornachuelos, junto al arroyo"></label>
-        <label class="field"><span>Coordenadas a mano (pega «37.88, -4.77» o un enlace de Google Maps)</span><input type="text" id="dCoord" inputmode="text"></label>
-        <a class="small" href="${GH}mapa.html#elegir" target="_blank" rel="noopener">Buscar el punto en el mapa con satélite y copiar sus coordenadas</a>
-      </div>
-      <div class="sec"><h3>Lo que ves en mano</h3><p class="hint" style="margin-top:0">Opcional, pero mejora mucho la identificación.</p><div id="dObs"></div>
-        <label class="field"><span>Notas y respuestas a las preguntas</span><textarea id="dNotas" placeholder="Tamaño, color de la carne, sabor, lo que te llame la atención…"></textarea></label>
-        <button class="btn" id="dMic" hidden>🎙 Dictar</button>
-      </div>
-      <div class="sec"><h3>Estado</h3>
+        <label class="field"><span>Coordenadas a mano (pega «37.88, -4.77» o un enlace de Google Maps)</span><input type="text" id="dCoord"></label>
+        <a class="small" href="${GH}mapa.html#elegir" target="_blank" rel="noopener">Buscar el punto en el mapa con satélite y copiar sus coordenadas</a></div></details>
+      <details class="fold" id="dObsW"><summary>Lo que ves en mano y notas</summary><div><p class="hint" style="margin-top:0">Mejora mucho la identificación.</p><div id="dObs"></div>
+        <label class="field"><span>Notas y respuestas a las preguntas</span><textarea id="dNotas" placeholder="Tamaño, color de la carne, sabor, árboles cercanos…"></textarea></label>
+        <button class="btn" id="dMic" hidden>🎙 Dictar</button></div></details>
+      <details class="fold"><summary>Estado y archivo</summary><div>
         <label class="field"><span>Situación del hallazgo</span><select id="dEstado"><option value="abierta">Abierta</option><option value="confirmada">Confirmada en mano por mí</option><option value="micologo">Confirmada por un micólogo</option><option value="descartada">Descartada</option></select></label>
         <label class="field" id="dFinalW"><span>Especie confirmada</span><select id="dFinal"></select></label>
-      </div>
-      <div class="sec" id="dDrive"></div>
-      <div class="rowb"><button class="btn danger" id="dDel">Borrar hallazgo</button></div>
+        <div id="dDrive"></div>
+        <p class="small muted" id="dAutor"></p>
+        <div class="rowb"><button class="btn danger" id="dDel">Borrar hallazgo</button></div></div></details>
       <div class="sos"><b>Intoxicación:</b> 112 · Toxicología 24 h <b>91 562 04 20</b></div>
     </div>`;
     $("#dBack").onclick = cerrar;
@@ -409,11 +486,14 @@ function pintarDetalle(full){
       hh.obs = obs; pintarObs(hh); guardar(hh.id, {obs});
     };
     $("#dEstado").value = h.estado || "abierta";
-    $("#dEstado").onchange = e => { const v = e.target.value; const patch = {estado:v}; const ev = evaluar(h); if ((v === "micologo" || v === "confirmada") && !h.especieFinal && ev.top?.id) patch.especieFinal = ev.top.id; guardar(h.id, patch); };
+    $("#dEstado").onchange = e => { const v = e.target.value; const patch = {estado:v}; const ev = evaluar(get(curId)); if ((v === "micologo" || v === "confirmada") && !h.especieFinal && ev.top?.id) patch.especieFinal = ev.top.id; guardar(h.id, patch); };
     $("#dFinal").innerHTML = `<option value="">(sin fijar)</option>` + CAT.slice().sort((a, b) => a.n.localeCompare(b.n)).map(s => `<option value="${s.id}">${esc(s.n)} · ${esc(s.c.split(",")[0])}</option>`).join("");
     $("#dFinal").value = h.especieFinal || "";
     $("#dFinal").onchange = e => guardar(h.id, {especieFinal:e.target.value || null});
-    $("#dDel").onclick = () => borrar(h);
+    const puedeBorrar = soyDueno || esMio(h);
+    $("#dDel").hidden = !puedeBorrar;
+    $("#dDel").onclick = () => borrar(get(curId));
+    $("#dAutor").textContent = !esMio(h) ? `Subido por ${nombres[h.autor] || "otra persona"}.` : "";
     montarDictado();
   }
   $("#dTit").textContent = tituloDe(h);
@@ -423,10 +503,11 @@ function pintarDetalle(full){
 function pintarObs(h){ document.querySelectorAll("#dObs .chips").forEach(box => { const v = (h.obs || {})[box.dataset.k]; box.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", Array.isArray(v) ? v.includes(c.dataset.o) : v === c.dataset.o)); }); }
 function pintarFotos(h){
   $("#dFotos").innerHTML = (h.fotos || []).map(f => `<img alt="Foto del hallazgo" src="${blobUrl(f.id)}">`).join("") +
-    `<label class="add"><input type="file" accept="image/*" multiple hidden id="dAdd">＋<span>Añadir fotos</span></label>`;
-  $("#dAdd").onchange = async e => {
+    (assets ? `<label class="add"><input type="file" accept="image/*" multiple hidden id="dAdd">＋<span>Añadir fotos</span></label>` : "");
+  const a = $("#dAdd"); if (!a) return;
+  a.onchange = async e => {
     const files = [...e.target.files]; if (!files.length || !assets) return;
-    try { const {fotos, meta} = await subirFotos(files); const hh = get(curId); const patch = {fotos:[...(hh.fotos || []), ...fotos]}; if (hh.lat == null && meta.lat != null){ patch.lat = meta.lat; patch.lon = meta.lon; patch.gps = "foto"; } await guardar(hh.id, patch); busy(); toast("Fotos añadidas. Vuelve a identificar para tenerlas en cuenta."); }
+    try { const {fotos, meta} = await subirFotos(files); const hh = get(curId); const patch = {fotos:[...(hh.fotos || []), ...fotos]}; if (hh.lat == null && meta.lat != null){ patch.lat = meta.lat; patch.lon = meta.lon; patch.gps = "foto"; } await guardar(hh.id, patch); busy(); toast("Fotos añadidas. Vuelve a analizar para tenerlas en cuenta."); }
     catch(err){ busy(); toast("No se pudieron subir las fotos."); }
   };
 }
@@ -436,44 +517,66 @@ function pintarLoc(h){
   if (h.lat == null){ el.innerHTML = f + `<p class="muted" style="margin:0">Sin coordenadas.</p>`; return; }
   const g = `https://www.google.com/maps?q=${h.lat},${h.lon}`;
   el.innerHTML = f + `<p style="margin:0">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} <span class="muted small">(${h.gps === "foto" ? "de la foto" : "puesta a mano"})</span></p>
-   <div class="rowb"><a class="btn" href="${g}" target="_blank" rel="noopener">Abrir en Google Maps</a><a class="btn" href="${GH}mapa.html#${enc([pt(h)])}" target="_blank" rel="noopener">Ver en el mapa satélite</a></div>`;
+   <div class="rowb"><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${GH}mapa.html#${enc([pt(h)])}" target="_blank" rel="noopener">Mapa satélite</a></div>`;
 }
+function luces(n){ return `<span class="lights"><i class="r ${n === "rojo" || n === "mortal" ? "on" : ""}"></i><i class="a ${n === "ambar" ? "on" : ""}"></i><i class="g ${n === "verde" ? "on" : ""}"></i></span>`; }
 function pintarRes(h){
   const el = $("#dRes"), e = evaluar(h), id = h.ident;
-  const puede = sample && imgOK;
-  const btn = `<button class="btn pri" id="dId" ${puede && h.fotos?.length ? "" : "disabled"}>${id ? "Volver a identificar con lo nuevo" : "Identificar"}</button>`;
+  const puede = sample && imgOK && h.fotos?.length;
+  const bId = `<button class="btn pri" id="dId" ${puede ? "" : "disabled"}>${ICO.cam}${id ? "Volver a analizar" : "Analizar"}</button>`;
+  const bPdf = `<button class="btn" id="dPdf" ${id || h.estado === "micologo" ? "" : "disabled"}>${ICO.pdf}Ficha PDF</button>`;
   if (!id && h.estado !== "micologo"){
-    el.innerHTML = `<div class="sem gris"><div class="big">Sin identificar</div><div>Cuando tengas las fotos, pulsa identificar. Tarda entre medio minuto y un minuto.</div></div><div class="rowb">${btn}</div>${puede ? "" : `<p class="hint">La identificación necesita abrir la aplicación en Claude y permitir que use Claude con imágenes.</p>`}`;
-    const b = $("#dId"); if (b) b.onclick = () => identificar(h.id); return;
+    el.innerHTML = `<div class="res bg-gris"><div class="est">${luces("gris")} Sin analizar</div><div class="sp">¿Qué seta es?</div><div class="grp">Pulsa «Analizar». Tarda entre medio minuto y un minuto.</div></div>
+    <div class="sec acts">${bId}${bPdf}</div>${sample && imgOK ? "" : `<p class="hint">El análisis necesita abrir la aplicación en Claude y permitir que use Claude con imágenes.</p>`}`;
+    enganchar(h); return;
   }
   const top = e.top, ficha = top?.id && CATM[top.id];
-  let html = `<div class="sem ${e.nivel}"><div class="row"><div><div class="big">${esc(e.titulo)}</div>
-    <div>${top ? `${esc(comunDe(top))} · <i>${esc(nombreDe(top))}</i>` : ""}</div>
-    <div>${e.ed ? esc(ED[e.ed] || e.ed) + (ficha ? " según la ficha" : " (estimado; no está en el catálogo)") : ""}</div></div>
-    ${e.pct != null ? `<div style="text-align:right"><div class="pct">${e.pct} %</div><div class="small">fiabilidad de la identificación</div></div>` : ""}</div>
-    ${e.nivel === "verde" ? `<div class="small">Confírmala en mano antes de consumirla.</div>` : ""}</div>`;
-  if (e.motivos.length && e.nivel !== "verde") html += `<ul class="why">${e.motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`;
-  html += `<div class="rowb">${ficha ? `<button class="btn" data-esp="${ficha.id}">Ver ficha de la especie</button>` : ""}${btn}</div>`;
+  let html = `<div class="res bg-${e.nivel} ${e.nivel}"><div class="top"><div>
+      <div class="est">${luces(e.nivel)} ${esc(e.titulo)}</div>
+      <div class="sp">${esc(top ? (comunDe(top) || nombreDe(top)) : "")}</div>
+      <div class="sci">${esc(top ? nombreDe(top) : "")}</div>
+      ${e.grupo && e.grupo.prob > (e.pct || 0) ? `<div class="grp">Grupo: ${esc(e.grupo.nombre)} · <b>${e.grupo.prob} %</b></div>` : ""}
+    </div>${e.pct != null ? `<div class="ring" style="--p:${e.pct}"><b>${e.pct}%</b></div>` : ""}</div>
+    <div class="tagline">${e.ed ? `<span class="tag e-${esc(e.ed)}">${esc(ED[e.ed] || e.ed)}${ficha ? "" : " (estimado)"}</span>` : ""}${h.drive?.fichaId ? `<span class="tag" style="background:rgba(0,0,0,.25);color:inherit">Ficha PDF en Drive</span>` : ""}</div>
+    ${e.nivel === "verde" ? `<div class="small" style="margin-top:8px">Confírmala en mano antes de consumirla.</div>` : ""}</div>`;
+  html += `<div class="sec acts">${bId}${bPdf}${ficha ? `<button class="btn" data-esp="${ficha.id}">${ICO.img}Ficha de la especie</button>` : ""}${top ? `<a class="btn" href="${GH}especie.html#${encodeURIComponent(nombreDe(top).split(" / ")[0])}" target="_blank" rel="noopener">${ICO.ext}Fotos de referencia</a>` : ""}</div>`;
   if (id){
-    if (id.resumen) html += `<p>${esc(id.resumen)}</p>`;
-    html += `<div class="sec"><h3>Candidatas</h3><div class="cand">${(id.candidatos || []).map(c => { const ed = edDe(c), col = ed === "mortal" ? "var(--dead)" : ed === "toxica" ? "var(--bad)" : ed === "precaucion" || ed === "sin_valor" ? "var(--warn)" : "var(--ok)"; return `<div class="r"><div>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`} ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${esc(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div></div>`;
-    if (id.confusiones?.length) html += `<div class="sec box warn"><h3>Confusiones peligrosas que hay que descartar</h3>${id.confusiones.map(c => `<p style="margin:8px 0"><b>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}">${esc(nombreDe(c))}</a>` : esc(c.nombre)}</b> <span class="tag e-${c.gravedad === "mortal" ? "mortal" : "toxica"}">${esc(c.gravedad || "tóxica")}</span><br>${esc(c.como_descartar || "")}</p>`).join("")}</div>`;
-    if (id.verificar?.length) html += `<div class="sec"><h3>Comprueba en mano</h3>${id.verificar.map((t, i) => `<label class="check"><input type="checkbox" data-v="${i}" ${(h.verif || {})[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>`;
-    if (id.fotos_que_faltan?.length) html += `<div class="sec"><h3>Fotos que ayudarían</h3><ul>${id.fotos_que_faltan.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
-    if (id.preguntas?.length) html += `<div class="sec"><h3>Preguntas</h3><ul>${id.preguntas.map(t => `<li>${esc(t)}</li>`).join("")}</ul><p class="hint">Contéstalas en las notas y vuelve a identificar.</p></div>`;
-    const tn = top ? encodeURIComponent(nombreDe(top).split(" / ")[0]) : "";
-    html += `<div class="sec"><h3>Segunda opinión</h3><div class="rowb">${tn ? `<a class="btn" href="${GH}especie.html#${tn}" target="_blank" rel="noopener">Fotos de referencia</a>` : ""}<a class="btn" href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">Subir a iNaturalist</a></div><p class="small muted">Identificado el ${esc(fmtF(id.fecha))}.</p></div>`;
+    if (id.resumen) html += `<p style="font-size:17px">${esc(id.resumen)}</p>`;
+    if (e.riesgo) html += `<div class="sec"><h3>Riesgo de toxicidad</h3><div class="risk">${RIESGO.map((t, i) => `<span class="r${i} ${i === e.riesgo.nivel ? "on" : ""}">${t}</span>`).join("")}</div>${e.riesgo.texto ? `<p style="margin:6px 0 0">${esc(e.riesgo.texto)}</p>` : ""}</div>`;
+    if (e.motivos.length && e.nivel === "ambar") html += `<div class="sec"><h3>Para pasar a verde</h3><ul class="why">${e.motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul></div>`;
+    const conf = (id.confusiones || []).map((c, i) => ({c, i})).filter(x => ["mortal","toxica"].includes(x.c.gravedad));
+    if (conf.length) html += `<div class="sec"><h3>Confusiones peligrosas</h3>${conf.map(({c, i}) => {
+      const pend = confPend(h, c, i), dif = Array.isArray(c.diferencias) ? c.diferencias : [];
+      return `<div class="conf"><div class="hd"><span class="tag e-${c.gravedad === "mortal" ? "mortal" : "toxica"}">${c.gravedad === "mortal" ? "Mortal" : "Tóxica"}</span><b>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`}</b>
+        <span class="st ${pend ? "pend" : "ok"}">${pend ? "Pendiente" : (h.verif || {})["c" + i] ? "Descartada en mano" : "Descartada en fotos"}</span></div>
+        ${c.sindrome ? `<div class="sind">${esc(c.sindrome)}</div>` : ""}
+        ${dif.length ? `<table><tr><th>Rasgo</th><th>Tu seta</th><th>${esc((nombreDe(c) || "").split(" ")[0] || "Ella")}</th></tr>${dif.map(d => `<tr><td>${esc(d.rasgo)}</td><td>${esc(d.tu_seta)}</td><td>${esc(d.peligrosa)}</td></tr>`).join("")}</table>` : (c.como_descartar ? `<div class="sind" style="color:inherit">${esc(c.como_descartar)}</div>` : "")}
+        ${c.por_que && !pend ? `<div class="sind">${esc(c.por_que)}</div>` : ""}
+        <label class="ck"><input type="checkbox" data-c="${i}" ${(h.verif || {})["c" + i] ? "checked" : ""}><span><b>Comprobado en mano:</b> ${esc(c.comprobacion || c.como_descartar || "descartada")}</span></label></div>`;
+    }).join("")}</div>`;
+    const otras = (id.candidatos || []).slice(1);
+    if (otras.length) html += `<div class="sec"><h3>Otras candidatas</h3><div class="cand">${otras.map(c => { const ed = edDe(c), col = ed === "mortal" ? "var(--dead)" : ed === "toxica" ? "var(--bad)" : ed === "precaucion" || ed === "sin_valor" ? "var(--warn)" : "var(--ok)"; return `<div class="r"><div>${c.id && CATM[c.id] ? `<a href="#" data-esp="${c.id}"><i>${esc(nombreDe(c))}</i></a>` : `<i>${esc(c.nombre)}</i>`} ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${esc(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div></div>`;
+    const extra = [];
+    if (top?.porque) extra.push(`<p style="margin-top:0"><b>Por qué ${esc(nombreDe(top))}:</b> ${esc(top.porque)}</p>`);
+    if (id.verificar?.length) extra.push(`<p><b>Otras comprobaciones útiles</b></p>${id.verificar.map((t, i) => `<label class="check"><input type="checkbox" data-v="${i}" ${(h.verif || {})[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}`);
+    if (id.consumo) extra.push(`<p><b>Preparación:</b> ${esc(id.consumo)}</p>`);
+    if (id.fotos_que_faltan?.length) extra.push(`<p><b>Fotos que ayudarían</b></p><ul>${id.fotos_que_faltan.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`);
+    if (id.preguntas?.length) extra.push(`<p><b>Preguntas</b> <span class="muted small">(contéstalas en las notas y vuelve a analizar)</span></p><ul>${id.preguntas.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`);
+    if (extra.length) html += `<details class="fold"><summary>Detalles del análisis</summary><div>${extra.join("")}<p class="small muted">Analizado el ${esc(fmtF(id.fecha))}. <a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">Segunda opinión en iNaturalist</a></p></div></details>`;
   }
-  el.innerHTML = html;
+  el.innerHTML = html; enganchar(h);
+}
+function enganchar(h){
+  const el = $("#dRes");
   const b = $("#dId"); if (b) b.onclick = () => identificar(h.id);
+  const p = $("#dPdf"); if (p) p.onclick = () => fichaYArchivo(h.id);
   el.querySelectorAll("[data-esp]").forEach(a => a.onclick = ev => { ev.preventDefault(); verEspecie(a.dataset.esp); });
-  el.querySelectorAll("input[data-v]").forEach(c => c.onchange = () => { const hh = get(curId); const verif = {...(hh.verif || {}), [c.dataset.v]:c.checked}; hh.verif = verif; pintarRes(hh); pintarLista(); guardar(hh.id, {verif}); });
+  el.querySelectorAll("input[data-v],input[data-c]").forEach(c => c.onchange = () => { const hh = get(curId); const k = c.dataset.c != null ? "c" + c.dataset.c : c.dataset.v; const verif = {...(hh.verif || {}), [k]:c.checked}; hh.verif = verif; pintarRes(hh); pintarLista(); guardar(hh.id, {verif}); });
 }
 function pintarDrive(h){
   const d = h.drive, el = $("#dDrive");
-  el.innerHTML = `<h3>Archivo en Drive</h3>${d?.url && okUrl(d.url) ? `<p style="margin:4px 0">Archivado el ${esc(fmtF(d.fecha))}. <a href="${esc(d.url)}" target="_blank" rel="noopener">Abrir la carpeta</a>${d.fichaUrl && okUrl(d.fichaUrl) ? ` · <a href="${esc(d.fichaUrl)}" target="_blank" rel="noopener">Ficha PDF</a>` : ""}</p>` : `<p class="muted" style="margin:4px 0">Se guarda una carpeta con las fotos y la ficha en PDF dentro de «Setas».</p>`}
-  <div class="rowb"><button class="btn" id="dArch" ${mcp ? "" : "disabled"}>${d ? "Actualizar en Drive" : "Archivar en Drive"}</button></div>${mcp ? "" : `<p class="hint">El archivo en Drive necesita abrir la aplicación en Claude con Google Drive conectado.</p>`}`;
-  const b = $("#dArch"); if (b) b.onclick = () => archivar(h.id);
+  if (!soyDueno){ el.innerHTML = ""; return; }
+  el.innerHTML = d?.url && okUrl(d.url) ? `<p style="margin:4px 0">Archivado el ${esc(fmtF(d.fecha))}. <a href="${esc(d.url)}" target="_blank" rel="noopener">Abrir la carpeta en Drive</a>${d.fichaUrl && okUrl(d.fichaUrl) ? ` · <a href="${esc(d.fichaUrl)}" target="_blank" rel="noopener">Ficha PDF</a>` : ""}</p>` : `<p class="muted" style="margin:4px 0">«Ficha PDF» guarda una carpeta con las fotos y la ficha dentro de «Setas» en tu Drive.</p>`;
 }
 function parseCoord(s){
   const m = String(s).match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);
@@ -506,9 +609,9 @@ const estacion = iso => { const m = new Date(iso).getMonth(); return m < 2 || m 
 let idCtl = null;
 async function identificar(id){
   const h = get(id); if (!h || !sample) return;
-  const fotos = (h.fotos || []).slice(-maxImgs);
+  const todas = h.fotos || [], fotos = todas.length <= maxImgs ? todas : Array.from({length:maxImgs}, (_, i) => todas[Math.round(i * (todas.length - 1) / (maxImgs - 1))]);
   const el = $("#dRes");
-  el.innerHTML = `<div class="sem gris"><div class="big">Analizando ${fotos.length} foto${fotos.length > 1 ? "s" : ""}…</div><div>Suele tardar entre 30 y 90 segundos.</div></div><div class="rowb"><button class="btn" id="dStop">Cancelar</button></div>`;
+  el.innerHTML = `<div class="res bg-gris"><div class="est">${luces("gris")} Analizando ${fotos.length} foto${fotos.length > 1 ? "s" : ""}…</div><div class="sp">Un momento</div><div class="grp">Suele tardar entre 30 y 90 segundos.</div></div><div class="sec acts"><button class="btn" id="dStop">Cancelar</button></div>`;
   idCtl = new AbortController();
   $("#dStop").onclick = () => idCtl.abort();
   try {
@@ -527,21 +630,28 @@ Datos de campo:
 Catálogo de referencia (id: nombre científico, nombre común):
 ${lista}
 
-Reglas:
-1. "prob" es tu probabilidad real, de 0 a 100, de que el ejemplar sea esa especie. La suma de las candidatas no pasa de 100. Si las fotos no permiten separar especies parecidas, reparte la probabilidad entre ellas.
-2. Sé conservador: si no se ven las láminas o poros, el pie completo o la base, baja la probabilidad.
-3. Usa el id del catálogo cuando la especie coincida (para entradas dobles como "A / B", vale cualquiera de las dos). Si no está en el catálogo, id null.
-4. "comestibilidad": excelente, comestible, precaucion, sin_valor, toxica o mortal.
-5. En "confusiones" incluye toda especie tóxica o mortal con la que se pueda confundir, aunque sea improbable, y explica cómo descartarla en mano.
-6. En "verificar", hasta 5 comprobaciones concretas que el recolector puede hacer con la seta en la mano.
-7. "vistas" indica qué se ve en las fotos.
-8. Escribe en español de España, sin rayas largas.
+Cómo responder:
+1. "prob" de cada candidata es el porcentaje que daría un micólogo experto con estas fotos y estos datos. Si los rasgos visibles son característicos y ninguna otra especie encaja igual de bien, di 85-95 %. No lo rebajes por las fotos que faltan: lo que falta se refleja en las confusiones pendientes y en el riesgo, no en el porcentaje. La suma de candidatas no pasa de 100.
+2. "grupo": el nivel (género, sección o grupo de especies) en el que tienes certeza alta, con su porcentaje y su comestibilidad. Suele ser más alto que el de la especie.
+3. Usa el id del catálogo cuando la especie coincida (en entradas dobles "A / B" vale cualquiera); si no está, id null. "comestibilidad": excelente, comestible, precaucion, sin_valor, toxica o mortal.
+4. "confusiones": analiza a fondo toda especie tóxica o mortal con la que esta seta se pueda confundir de forma realista en la Península (no listas de relleno; normalmente de 1 a 4). Para cada una:
+   - "sindrome": síndrome y latencia (por ejemplo, "faloidiano: daño hepático, síntomas a las 6-24 h").
+   - "estado": "descartada" solo si en las fotos se ve sin duda el rasgo que la excluye; si el rasgo decisivo no se ve, "pendiente". Una amanita mortal sin la base del pie a la vista está siempre pendiente.
+   - "por_que": qué se ve en las fotos que la descarta, o por qué sigue pendiente.
+   - "diferencias": de 3 a 5 filas comparando rasgos concretos, con lo que se ve en esta seta y lo que tendría la peligrosa.
+   - "comprobacion": la comprobación en mano, una sola frase, que la descarta.
+5. "riesgo": "prob_toxica" es tu estimación (0-100) de que el ejemplar sea en realidad una especie tóxica o mortal, sumando candidatas tóxicas y confusiones pendientes. "explicacion": dos o tres frases con el razonamiento.
+6. "verificar": hasta 4 comprobaciones útiles que no sean ya las de las confusiones. "consumo": si es comestible, cómo se prepara y precauciones (una o dos frases); si no, "".
+7. "vistas" indica qué se ve en las fotos. Sé directo, sin recomendaciones genéricas repetidas. Español de España, sin rayas largas.
 
 Responde solo con un objeto JSON con esta forma exacta:
 {"vistas":{"sombrero":true,"himenio":true,"pie":true,"base_volva":false,"corte":false,"habitat":false},
-"candidatos":[{"nombre":"Nombre científico","comun":"Nombre común","id":"id-del-catalogo o null","prob":80,"comestibilidad":"comestible","porque":"rasgos visibles que lo apoyan, una frase"}],
-"confusiones":[{"nombre":"Nombre científico","id":"id o null","gravedad":"mortal o toxica","como_descartar":"una o dos frases"}],
+"grupo":{"nombre":"Boletus sect. Boletus (grupo edulis)","prob":95,"comestibilidad":"excelente"},
+"candidatos":[{"nombre":"Nombre científico","comun":"Nombre común","id":"id-del-catalogo o null","prob":85,"comestibilidad":"comestible","porque":"rasgos visibles que lo apoyan, una frase"}],
+"riesgo":{"prob_toxica":2,"explicacion":"razonamiento"},
+"confusiones":[{"nombre":"Nombre científico","id":"id o null","gravedad":"mortal o toxica","sindrome":"","estado":"pendiente o descartada","por_que":"","diferencias":[{"rasgo":"Base del pie","tu_seta":"lo que se ve","peligrosa":"lo que tendría"}],"comprobacion":"una frase"}],
 "verificar":["comprobación"],
+"consumo":"",
 "fotos_que_faltan":["foto"],
 "preguntas":["pregunta al recolector"],
 "resumen":"dos o tres frases con la conclusión"}
@@ -549,14 +659,15 @@ Máximo 4 candidatas, ordenadas de mayor a menor probabilidad.`;
     const res = await sample.json(prompt, {images:imgs, modelTier:"complex", signal:idCtl.signal, cache:false});
     if (!res || !Array.isArray(res.candidatos)) throw {code:"invalid_json"};
     res.candidatos = res.candidatos.slice(0, 4).map(c => ({...c, id: c.id && CATM[c.id] ? c.id : null, prob: Math.max(0, Math.min(100, +c.prob || 0))})).sort((a, b) => b.prob - a.prob);
-    (res.confusiones || []).forEach(c => { if (!(c.id && CATM[c.id])) c.id = null; });
+    res.confusiones = (Array.isArray(res.confusiones) ? res.confusiones : []).map(c => ({...c, id: c.id && CATM[c.id] ? c.id : null, diferencias: Array.isArray(c.diferencias) ? c.diferencias.slice(0, 6) : []}));
+    if (res.grupo && !res.grupo.nombre) delete res.grupo;
     res.fecha = new Date().toISOString();
     const hh = get(id); hh.ident = res; hh.verif = {};
     await guardar(id, {ident:res, verif:{}});
     if (curId === id) pintarDetalle(false);
     pintarLista();
   } catch(e){
-    const msg = {cancelled:"Identificación cancelada.", not_granted:"No has permitido que la aplicación use Claude.", rate_limited:"Has llegado al límite de uso de Claude por ahora. Prueba más tarde.", image_rejected:"Alguna foto no se ha podido enviar.", invalid_json:"La respuesta no ha llegado completa. Prueba otra vez.", refused:"Claude no ha querido analizar estas fotos.", session_expired:"Tienes que volver a entrar en Claude."}[e?.code] || "No se pudo identificar. Prueba otra vez.";
+    const msg = {cancelled:"Análisis cancelado.", not_granted:"No has permitido que la aplicación use Claude.", rate_limited:"Has llegado al límite de uso de Claude por ahora. Prueba más tarde.", image_rejected:"Alguna foto no se ha podido enviar.", invalid_json:"La respuesta no ha llegado completa. Prueba otra vez.", refused:"Claude no ha querido analizar estas fotos.", session_expired:"Tienes que volver a entrar en Claude."}[e?.code] || "No se pudo analizar. Prueba otra vez.";
     toast(msg, 4500);
     if (curId === id) pintarRes(get(id));
   }
@@ -596,7 +707,7 @@ function verEspecie(sid){
    <div class="rowb"><a class="btn pri" href="${GH}especie.html#${tn}" target="_blank" rel="noopener">Fotos de referencia</a><a class="btn" href="https://www.inaturalist.org/taxa/search?q=${tn}" target="_blank" rel="noopener">iNaturalist</a><a class="btn" href="https://es.wikipedia.org/wiki/${encodeURIComponent(s.n.split(" / ")[0].replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikipedia</a></div>
    <div class="sec"><dl class="ficha"><dt>Rasgos clave</dt><dd>${esc(s.k)}</dd><dt>Himenio</dt><dd>${esc(HIM[s.g])}</dd><dt>Esporada</dt><dd>${esc(s.es)}</dd><dt>Hábitat</dt><dd>${esc(s.h)}</dd><dt>Temporada</dt><dd>${esc(s.t)}</dd></dl></div>
    ${s.x.length ? `<div class="sec"><h3>Se confunde con</h3><div class="list">${s.x.map(x => CATM[x]).filter(Boolean).map(c => `<button class="card" style="grid-template-columns:minmax(0,1fr)" data-esp="${c.id}"><div><div class="t"><i>${esc(c.n)}</i> <span class="tag e-${c.e}">${ED[c.e]}</span></div><div class="s">${esc(c.c)}</div></div></button>`).join("")}</div></div>` : ""}
-   ${mis.length ? `<div class="sec"><h3>Mis hallazgos</h3><div class="list">${mis.map(h => `<button class="card" data-h="${esc(h.id)}">${h.fotos?.[0] ? `<img alt="" src="${blobUrl(h.fotos[0].id)}">` : `<div class="ph"></div>`}<div><div class="t">${esc(fmtF(h.fecha))}</div><div class="s">${esc(h.lugar || "")}</div></div></button>`).join("")}</div></div>` : ""}
+   ${mis.length ? `<div class="sec"><h3>Hallazgos de esta especie</h3><div class="list">${mis.map(h => `<button class="card" data-h="${esc(h.id)}">${h.fotos?.[0] ? `<img alt="" src="${blobUrl(h.fotos[0].id)}">` : `<div class="ph"></div>`}<div><div class="t">${esc(fmtF(h.fecha))}</div><div class="s">${esc(h.lugar || "")}</div></div></button>`).join("")}</div></div>` : ""}
    <p class="small muted">Las fotos de referencia se abren en la aplicación instalada y vienen de observaciones de iNaturalist en la Península con licencia abierta, con su autor.</p></div>`;
   el.classList.add("on"); el.scrollTop = 0;
   $("#eBack").onclick = () => el.classList.remove("on");
@@ -641,7 +752,7 @@ async function pintarMapa(){
 }
 let mapRO = new ResizeObserver(() => { if ($("#v-mapa").classList.contains("on")) pintarMapa(); }); mapRO.observe($("#mapa"));
 
-/* ---------- Drive ---------- */
+/* ---------- Drive y ficha PDF ---------- */
 async function drive(tool, input){
   const r = await mcp.callTool("Google Drive", tool, input);
   let p = r.payload; if (typeof p === "string"){ try { p = JSON.parse(p); } catch(e){} }
@@ -653,95 +764,169 @@ async function contenido(blob, name, type){
   return fileArgs ? {$file:{data:blob, name, type}} : await b64(blob);
 }
 function errDrive(e){
-  return {server_not_connected:"Conecta Google Drive en Ajustes de Claude, Conectores.", needs_reauth:"Vuelve a conectar Google Drive en Ajustes de Claude, Conectores.", not_in_manifest:"No has dado permiso a la aplicación para usar Google Drive.", approval_required:"Hace falta que apruebes el uso de Google Drive.", blocked_by_policy:"Tu organización no permite este uso de Google Drive.", selection_required:"Elige qué conexión de Google Drive usar."}[e?.code] || "No se pudo completar el archivo en Drive.";
+  return {server_not_connected:"Conecta Google Drive en Ajustes de Claude, Conectores.", needs_reauth:"Vuelve a conectar Google Drive en Ajustes de Claude, Conectores.", not_in_manifest:"No has dado permiso a la aplicación para usar Google Drive.", approval_required:"Hace falta que apruebes el uso de Google Drive.", blocked_by_policy:"Tu organización no permite este uso de Google Drive.", selection_required:"Elige qué conexión de Google Drive usar."}[e?.code] || "No se pudo guardar en Drive.";
 }
-const lat1 = s => String(s ?? "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/[\u2265]/g, ">=").replace(/[^\x00-\xFF]/g, "");
+const lat1 = s => String(s ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/…/g, "...").replace(/[≥]/g, ">=").replace(/[≤]/g, "<=").replace(/[^\x00-\xFF]/g, "");
+const COLR = {verde:[47,143,91], ambar:[214,154,5], rojo:[198,40,40], gris:[125,138,129], mortal:[21,21,21]};
+const FOREST = [31,77,58], INK = [23,32,26], MUTE = [86,100,90], SOFT = [238,243,239], LINE = [216,225,218];
+async function imgData(f, max = 1100){
+  const blob = await getBlob(f).catch(() => null); if (!blob) return null;
+  const r = await reducir(blob, max, .82);
+  const url = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(r.blob); });
+  return {url, w:r.w, h:r.h};
+}
 async function fichaPDF(h){
   if (!window.jspdf) await cargar("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-  const {jsPDF} = window.jspdf, d = new jsPDF({unit:"mm", format:"a4"}), e = evaluar(h), id = h.ident || {}, top = e.top, ficha = top?.id && CATM[top.id];
-  const W = 210, M = 15, TW = W - 2 * M; let y = 0;
-  const colr = {verde:[47,143,91], ambar:[214,154,5], rojo:[198,40,40], gris:[138,149,141], mortal:[17,17,17]}[e.nivel];
-  const need = n => { if (y + n > 282){ d.addPage(); y = 18; } };
-  const para = (t, size = 10, style = "normal") => { d.setFont("helvetica", style); d.setFontSize(size); const ls = d.splitTextToSize(lat1(t), TW); ls.forEach(l => { need(size * .45); d.text(l, M, y); y += size * .45; }); y += 1.5; };
-  const h3 = t => { y += 3; need(10); d.setTextColor(31, 77, 58); para(t, 12.5, "bold"); d.setTextColor(20, 20, 20); };
-  d.setFillColor(...colr); d.rect(0, 0, W, 36, "F"); d.setTextColor(255, 255, 255);
-  d.setFont("helvetica", "bold"); d.setFontSize(20); d.text(lat1(top ? (comunDe(top) || nombreDe(top)) : "Seta sin identificar"), M, 15);
-  d.setFont("helvetica", "italic"); d.setFontSize(12); d.text(lat1(top ? nombreDe(top) : ""), M, 22);
-  d.setFont("helvetica", "bold"); d.setFontSize(11); d.text(lat1(`${e.titulo}${e.pct != null ? " · fiabilidad " + e.pct + " %" : ""}${e.ed ? " · " + (ED[e.ed] || e.ed) : ""}`), M, 30);
-  d.setTextColor(20, 20, 20); y = 46;
-  h3("Datos del hallazgo");
-  para(`Fecha: ${fmtF(h.fecha)}. Lugar: ${h.lugar || "sin indicar"}.`);
-  if (h.lat != null){ need(6); d.setFontSize(10); d.setTextColor(31, 77, 58); d.textWithLink(`Coordenadas: ${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} (abrir en Google Maps)`, M, y, {url:`https://www.google.com/maps?q=${h.lat},${h.lon}`}); d.setTextColor(20, 20, 20); y += 6; }
+  const {jsPDF} = window.jspdf, d = new jsPDF({unit:"mm", format:"a4", compress:true});
+  const e = evaluar(h), id = h.ident || {}, top = e.top, ficha = top?.id && CATM[top.id];
+  const W = 210, M = 14, TW = W - 2 * M, col = COLR[e.nivel] || COLR.gris, claro = e.nivel === "ambar";
+  let y = 0;
+  const need = n => { if (y + n > 280){ d.addPage(); y = 16; pie(); } };
+  const font = (st, sz, c = INK) => { d.setFont("helvetica", st); d.setFontSize(sz); d.setTextColor(...c); };
+  const lines = (t, w, sz) => { d.setFontSize(sz); return d.splitTextToSize(lat1(t), w); };
+  const para = (t, {sz = 10, st = "normal", c = INK, x = M, w = TW, gap = 1.6} = {}) => { lines(t, w, sz).forEach(l => { need(sz * .45); font(st, sz, c); d.text(l, x, y); y += sz * .43; }); y += gap; };
+  const titulo = (t, c = FOREST) => { y += 3; need(14); d.setFillColor(...c); d.roundedRect(M, y - 4.2, 1.8, 6, .8, .8, "F"); font("bold", 13, INK); d.text(lat1(t), M + 4, y); y += 6; };
+  function pie(){ const p = d.getNumberOfPages(); d.setPage(p); font("normal", 8, MUTE); d.setDrawColor(...LINE); d.line(M, 287, W - M, 287); d.text(lat1(`Setas de campo · ${top ? nombreDe(top) : "hallazgo"} · ${fmtF(h.fecha)}`), M, 291); d.text(String(p), W - M, 291, {align:"right"}); }
+  // Cabecera
+  d.setFillColor(...col); d.rect(0, 0, W, 46, "F");
+  const tc = claro ? [27,21,0] : [255,255,255];
+  font("bold", 9, tc); d.text(lat1(e.titulo.toUpperCase()), M, 12);
+  font("bold", 22, tc); const tt = lines(top ? (comunDe(top) || nombreDe(top)) : "Seta sin identificar", TW - 40, 22); d.text(tt[0], M, 22);
+  font("italic", 12.5, tc); d.text(lat1(top ? nombreDe(top) : ""), M, 29.5);
+  font("normal", 10, tc); d.text(lat1([e.ed ? (ED[e.ed] || e.ed) + (ficha ? "" : " (estimado)") : "", e.grupo && e.grupo.prob > (e.pct || 0) ? `Grupo ${e.grupo.nombre}: ${e.grupo.prob} %` : ""].filter(Boolean).join("  ·  ")), M, 37);
+  if (e.pct != null){
+    const cx = W - M - 15, cy = 23;
+    d.setFillColor(255, 255, 255); d.circle(cx, cy, 15, "F");
+    font("bold", 18, col); d.text(e.pct + "%", cx, cy + 2, {align:"center"});
+    font("normal", 6.5, MUTE); d.text("fiabilidad", cx, cy + 7, {align:"center"});
+  }
+  pie(); y = 54;
+  // Foto principal y datos
+  const f0 = h.fotos?.[0] ? await imgData(h.fotos[0], 1200) : null;
+  const colW = f0 ? 92 : TW;
+  const y0 = y;
+  if (f0){ const ww = TW - colW - 6, hh = Math.min(ww * f0.h / f0.w, 95); const w2 = hh * f0.w / f0.h; d.addImage(f0.url, "JPEG", W - M - w2, y0, w2, hh); }
+  font("bold", 11, FOREST); d.text("Datos del hallazgo", M, y); y += 6;
+  const dato = (k, v) => { if (!v) return; font("bold", 9, MUTE); d.text(lat1(k.toUpperCase()), M, y); y += 4; para(v, {w:colW, sz:10.5, gap:2.2}); };
+  dato("Fecha", fmtF(h.fecha));
+  dato("Lugar", h.lugar || (h.lat != null ? "" : "sin indicar"));
+  if (h.lat != null){ font("bold", 9, MUTE); d.text("COORDENADAS", M, y); y += 4; font("normal", 10.5, FOREST); d.textWithLink(`${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} (Google Maps)`, M, y, {url:`https://www.google.com/maps?q=${h.lat},${h.lon}`}); y += 6.5; }
   const obs = Object.entries(h.obs || {}).filter(([, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => `${OBS.find(o => o[0] === k)?.[1]}: ${Array.isArray(v) ? v.join(", ") : v}`).join(". ");
-  if (obs) para("Observaciones: " + obs + ".");
-  if (h.notas) para("Notas: " + h.notas);
-  para(`Estado: ${{abierta:"abierta", confirmada:"confirmada en mano", micologo:"confirmada por micólogo", descartada:"descartada"}[h.estado] || "abierta"}.`);
+  dato("En mano", obs);
+  dato("Estado", {abierta:"Abierta", confirmada:"Confirmada en mano", micologo:"Confirmada por micólogo", descartada:"Descartada"}[h.estado] || "Abierta");
+  if (f0) y = Math.max(y, y0 + Math.min((TW - colW - 6) * f0.h / f0.w, 95) + 4);
+  // Riesgo
   if (h.ident){
-    h3("Identificación");
-    if (id.resumen) para(id.resumen);
-    (id.candidatos || []).forEach(c => para(`${Math.round(c.prob)} %  ${nombreDe(c)}${edDe(c) ? " (" + (ED[edDe(c)] || edDe(c)) + ")" : ""}${c.porque ? ". " + c.porque : ""}`));
-    if (id.confusiones?.length){ h3("Confusiones que hay que descartar"); id.confusiones.forEach(c => para(`${nombreDe(c)} (${c.gravedad}): ${c.como_descartar || ""}`)); }
-    if (id.verificar?.length){ h3("Comprobaciones en mano"); id.verificar.forEach((t, i) => para(`[${(h.verif || {})[i] ? "x" : " "}] ${t}`)); }
-    if (e.motivos.length && e.nivel !== "verde"){ h3("Por qué no está en verde"); e.motivos.forEach(m => para("- " + m)); }
+    if (id.resumen){ y += 2; need(20); const ls = lines(id.resumen, TW - 8, 11); const hh = ls.length * 4.9 + 6; d.setFillColor(...SOFT); d.roundedRect(M, y - 4, TW, hh, 2, 2, "F"); font("normal", 11, INK); ls.forEach((l, i) => d.text(l, M + 4, y + 1 + i * 4.9)); y += hh + 2; }
+    if (e.riesgo){
+      titulo("Riesgo de toxicidad", [198,40,40]);
+      const rc = [[47,143,91],[214,154,5],[198,40,40],[21,21,21]], sw = (TW - 6) / 4;
+      RIESGO.forEach((t, i) => { const on = i === e.riesgo.nivel; d.setFillColor(...(on ? rc[i] : SOFT)); d.roundedRect(M + i * (sw + 2), y - 4, sw, 8, 1.5, 1.5, "F"); font("bold", 9.5, on ? (i === 1 ? [27,21,0] : [255,255,255]) : MUTE); d.text(t, M + i * (sw + 2) + sw / 2, y + 1.2, {align:"center"}); });
+      y += 9;
+      if (e.riesgo.texto) para(e.riesgo.texto);
+    }
+    if (e.motivos.length && e.nivel === "ambar"){ titulo("Para pasar a verde", [214,154,5]); e.motivos.forEach(m => para("•  " + m, {gap:1})); }
+    const conf = (id.confusiones || []).map((c, i) => ({c, i})).filter(x => ["mortal","toxica"].includes(x.c.gravedad));
+    if (conf.length){
+      titulo("Confusiones peligrosas", [198,40,40]);
+      for (const {c, i} of conf){
+        const pend = confPend(h, c, i), dif = Array.isArray(c.diferencias) ? c.diferencias : [];
+        need(30);
+        d.setFillColor(...(c.gravedad === "mortal" ? [21,21,21] : [198,40,40])); d.roundedRect(M, y - 4, 18, 6, 1.5, 1.5, "F"); font("bold", 8, [255,255,255]); d.text(c.gravedad === "mortal" ? "MORTAL" : "TÓXICA", M + 9, y, {align:"center"});
+        font("bolditalic", 11.5, INK); d.text(lat1(nombreDe(c)), M + 21, y);
+        const est = pend ? "PENDIENTE" : (h.verif || {})["c" + i] ? "DESCARTADA EN MANO" : "DESCARTADA EN FOTOS";
+        font("bold", 8.5, pend ? [198,40,40] : [24,92,54]); d.text(est, W - M, y, {align:"right"}); y += 5.5;
+        if (c.sindrome) para(c.sindrome, {sz:9.5, c:MUTE, gap:1});
+        if (dif.length){
+          const cw = [TW * .26, TW * .37, TW * .37];
+          const fila = (cells, bold, fill) => {
+            const ls = cells.map((t, k) => lines(t, cw[k] - 3, 9)); const hh = Math.max(...ls.map(l => l.length)) * 3.9 + 3;
+            need(hh + 1); if (fill){ d.setFillColor(...fill); d.rect(M, y - 3.6, TW, hh, "F"); }
+            let x = M; ls.forEach((l, k) => { font(bold || k === 0 ? "bold" : "normal", 9, bold ? MUTE : INK); l.forEach((t, j) => d.text(t, x + 1.5, y + j * 3.9)); x += cw[k]; });
+            d.setDrawColor(...LINE); d.line(M, y - 3.6 + hh, M + TW, y - 3.6 + hh); y += hh;
+          };
+          fila(["Rasgo", "Tu seta", (nombreDe(c) || "").split(" ")[0] || "Ella"], true, SOFT);
+          dif.forEach(r => fila([r.rasgo, r.tu_seta, r.peligrosa]));
+          y += 2;
+        }
+        para(`${(h.verif || {})["c" + i] ? "[x]" : "[  ]"} Comprobación en mano: ${c.comprobacion || c.como_descartar || ""}`, {sz:9.5, st:"bold", gap:4});
+      }
+    }
+    const otras = (id.candidatos || []).slice(1);
+    if (otras.length){ titulo("Otras candidatas"); otras.forEach(c => para(`${Math.round(+c.prob || 0)} %  ${nombreDe(c)}${edDe(c) ? " (" + (ED[edDe(c)] || edDe(c)).toLowerCase() + ")" : ""}${c.porque ? ". " + c.porque : ""}`, {gap:1.2})); }
+    if (id.consumo){ titulo("Preparación"); para(id.consumo); }
   }
   if (ficha){
-    h3("Ficha de la especie");
-    para(`${ficha.n}. ${ficha.c}. ${ED[ficha.e]}.`, 10, "bold");
+    titulo("Ficha de la especie");
+    para(`${ficha.n}. ${ficha.c}.`, {st:"bold"});
     para("Rasgos clave: " + ficha.k); para(`Hábitat: ${ficha.h}. Temporada: ${ficha.t}. Esporada: ${ficha.es}.`);
     if (ficha.x.length) para("Se confunde con: " + ficha.x.map(x => CATM[x] ? `${CATM[x].n} (${ED[CATM[x].e].toLowerCase()})` : "").filter(Boolean).join("; ") + ".");
   }
-  if (h.fotos?.length){
-    h3("Fotografías");
-    let col = 0, rowH = 0;
-    for (const f of h.fotos){
-      const blob = await getBlob(f).catch(() => null); if (!blob) continue;
-      const r = await reducir(blob, 1100, .8), url = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(r.blob); });
-      const w = (TW - 6) / 2, hgt = Math.min(w * r.h / r.w, 95);
-      const ww = hgt * r.w / r.h;
-      if (col === 0) need(hgt + 4);
-      d.addImage(url, "JPEG", M + col * (w + 6), y, ww, hgt);
-      rowH = Math.max(rowH, hgt);
-      if (col === 1){ y += rowH + 5; rowH = 0; col = 0; } else col = 1;
+  const resto = (h.fotos || []).slice(1);
+  if (resto.length){
+    titulo("Fotografías");
+    let c2 = 0, rowH = 0; const w = (TW - 6) / 3;
+    for (const f of resto){
+      const im = await imgData(f, 800); if (!im) continue;
+      const hh = Math.min(w * im.h / im.w, 62), ww = hh * im.w / im.h;
+      if (c2 === 0) need(hh + 4);
+      d.addImage(im.url, "JPEG", M + c2 * (w + 3) + (w - ww) / 2, y, ww, hh);
+      rowH = Math.max(rowH, hh); c2++;
+      if (c2 === 3){ y += rowH + 3; rowH = 0; c2 = 0; }
     }
-    if (col === 1) y += rowH + 5;
+    if (c2) y += rowH + 3;
   }
-  need(16); y += 4; d.setFontSize(9); d.setTextColor(31, 77, 58);
-  if (APP_URL.startsWith("https://")){ d.textWithLink("Abrir el hallazgo en la aplicación Setas de campo", M, y, {url:APP_URL}); y += 5; }
-  d.textWithLink("Lanzador de la aplicación y mapa con satélite", M, y, {url:GH}); y += 5;
-  d.setTextColor(120, 120, 120); d.text(lat1("Ficha generada el " + fmtF(new Date().toISOString()) + ". La identificación por foto no sustituye la confirmación en mano."), M, y);
+  need(18); y += 4; font("normal", 9, FOREST);
+  if (APP_URL.startsWith("https://")){ d.textWithLink("Abrir en la aplicación Setas de campo", M, y, {url:APP_URL}); y += 5; }
+  font("normal", 8.5, MUTE); d.text(lat1("Identificación por fotografía: no sustituye la confirmación en mano. Intoxicación: 112 · Toxicología 91 562 04 20."), M, y);
   return d.output("blob");
 }
-async function archivar(id){
-  const h = get(id); if (!h || !mcp) return;
-  const base = `${(h.fecha || "").slice(0, 10)} ${tituloDe(h)}${h.lugar ? " - " + h.lugar : ""}`.replace(/[\\/:*?"<>|]/g, "").slice(0, 120);
+const nombreArchivo = h => `${(h.fecha || "").slice(0, 10)} ${tituloDe(h)}${h.lugar ? " - " + h.lugar : ""}`.replace(/[\\/:*?"<>|]/g, "").slice(0, 120);
+function listo(h, pdf){
+  const b = $("#busy"); $("#busyTxt").innerHTML = `<div style="font-size:18px;margin-bottom:10px">Ficha lista</div>
+    ${h.drive?.fichaUrl && okUrl(h.drive.fichaUrl) ? `<a class="btn pri" style="width:100%;margin-bottom:8px" href="${esc(h.drive.fichaUrl)}" target="_blank" rel="noopener">Abrir en Drive</a>` : ""}
+    ${dl ? `<button class="btn" style="width:100%;margin-bottom:8px" id="bDl">Descargar PDF</button>` : ""}
+    <button class="btn" style="width:100%" id="bOk">Cerrar</button>`;
+  b.style.display = "flex";
+  $("#bOk").onclick = () => { busy(); $("#busyTxt").textContent = ""; };
+  const x = $("#bDl"); if (x) x.onclick = () => dl.save({filename:`Ficha - ${nombreArchivo(h)}.pdf`, data:pdf}).catch(() => toast("No se ha descargado."));
+}
+async function fichaYArchivo(id){
+  const h = get(id); if (!h) return;
   try {
+    busy("Preparando la ficha…");
+    const conDrive = soyDueno && mcp;
     let dv = {...(h.drive || {})}; dv.fotos = dv.fotos || [];
-    if (!dv.folderId){
+    const base = nombreArchivo(h);
+    if (conDrive && !dv.folderId){
       busy("Creando la carpeta en Drive…");
       const p = await drive("create_file", {title:base, contentMimeType:"application/vnd.google-apps.folder", parentId:SETAS});
       if (!p.id) throw {code:"tool_error"};
       dv.folderId = p.id; dv.url = p.viewUrl || `https://drive.google.com/drive/folders/${p.id}`;
       await guardar(id, {drive:{...dv}});
     }
-    let i = 0;
-    for (const f of h.fotos || []){
-      i++; if (dv.fotos.includes(f.id)) continue;
-      busy(`Subiendo foto ${i} de ${h.fotos.length}…`);
-      const blob = await getBlob(f);
-      await drive("create_file", {title:`${base} - foto ${i}.jpg`, base64Content:await contenido(blob, `foto-${i}.jpg`, "image/jpeg"), contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:dv.folderId});
-      dv.fotos.push(f.id); await guardar(id, {drive:{...dv}});
+    if (conDrive){
+      let i = 0;
+      for (const f of h.fotos || []){
+        i++; if (dv.fotos.includes(f.id)) continue;
+        busy(`Guardando foto ${i} de ${h.fotos.length} en Drive…`);
+        await drive("create_file", {title:`${base} - foto ${i}.jpg`, base64Content:await contenido(await getBlob(f), `foto-${i}.jpg`, "image/jpeg"), contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:dv.folderId});
+        dv.fotos.push(f.id); await guardar(id, {drive:{...dv}});
+      }
     }
-    busy("Generando la ficha en PDF…");
+    busy("Componiendo la ficha en PDF…");
     const pdf = await fichaPDF(get(id));
-    busy("Subiendo la ficha…");
-    const p = await drive("create_file", {title:`Ficha - ${base}.pdf`, base64Content:await contenido(pdf, "ficha.pdf", "application/pdf"), contentMimeType:"application/pdf", disableConversionToGoogleType:true, parentId:dv.folderId});
-    if (dv.fichaId && p.id){ try { await drive("trash_file", {fileId:dv.fichaId}); } catch(e){} }
-    if (p.id){ dv.fichaId = p.id; dv.fichaUrl = p.viewUrl || `https://drive.google.com/file/d/${p.id}/view`; }
-    dv.fecha = new Date().toISOString();
-    await guardar(id, {drive:dv});
-    busy("Actualizando el mapa en Drive…");
-    await kml(true);
-    busy(); toast("Archivado en Drive.");
+    if (conDrive){
+      busy("Guardando la ficha en Drive…");
+      const p = await drive("create_file", {title:`Ficha - ${base}.pdf`, base64Content:await contenido(pdf, "ficha.pdf", "application/pdf"), contentMimeType:"application/pdf", disableConversionToGoogleType:true, parentId:dv.folderId});
+      if (dv.fichaId && p.id){ try { await drive("trash_file", {fileId:dv.fichaId}); } catch(e){} }
+      if (p.id){ dv.fichaId = p.id; dv.fichaUrl = p.viewUrl || `https://drive.google.com/file/d/${p.id}/view`; }
+      dv.fecha = new Date().toISOString();
+      await guardar(id, {drive:dv}); get(id).drive = dv;
+      try { busy("Actualizando el mapa en Drive…"); await kml(true); } catch(e){}
+    }
+    if (!conDrive && !dl){ busy(); toast("Ficha generada, pero en esta vista no se puede guardar ni descargar."); return; }
+    listo(get(id), pdf);
   } catch(e){ busy(); toast(errDrive(e), 5000); }
 }
 async function kml(silencioso){
@@ -766,11 +951,23 @@ ${con.map(h => { const e = evaluar(h); return `<Placemark><name>${x(tituloDe(h))
 $("#kmlBtn").onclick = () => kml(false);
 
 /* ---------- Arranque ---------- */
+async function resolverNombres(){
+  if (!usr?.profiles) return;
+  const ids = [...new Set(H.map(h => h.autor).filter(a => a && a !== myId && !nombres[a]))];
+  if (!ids.length) return;
+  try { const ps = await usr.profiles(ids); ids.forEach(i => { nombres[i] = ps?.[i]?.name || "otra persona"; }); pintarLista(); if (curId) pintarDetalle(false); } catch(e){}
+}
 pintarCat();
 (async () => {
   if (!window.claude){ status("Abre esta aplicación desde Claude para guardar hallazgos e identificarlos. El catálogo y la guía funcionan igual."); pintarLista(); return; }
-  const [dbN, smp, ast, mc, dc] = await Promise.all(["db","sample","assets","mcp","dictation"].map(n => claude.use(n).catch(() => null)));
-  db = dbN; sample = smp; assets = ast; mcp = mc; dict = dc;
+  const [dbN, smp, ast, mc, dc, dw, us] = await Promise.all(["db","sample","assets","mcp","dictation","downloads","user"].map(n => claude.use(n).catch(() => null)));
+  db = dbN; sample = smp; assets = ast; mcp = mc; dict = dc; dl = dw; usr = us;
+  if (usr){
+    myId = await usr.id?.().catch(() => null) ?? null;
+    const own = await usr.isOwner?.().catch(() => null);
+    soyDueno = own !== false;
+  }
+  if (!soyDueno){ $("#kmlBtn").hidden = true; }
   if (sample){ const l = await sample.limits().catch(() => null); imgOK = !!l?.images; maxImgs = Math.min(l?.images?.maxCount || 4, 8); }
   engancharDictado();
   if (!db){ pintarLista(); return; }
@@ -779,7 +976,7 @@ pintarCat();
   db.collection("hallazgos").orderBy("fecha", "desc").onSnapshot(s => {
     if (!s.metadata.fromCache){ clearTimeout(timer); status(""); }
     H = s.docs.map(d => ({id:d.id, ...d.data()}));
-    pintarLista(); pintarCat(); pintarMapa();
+    pintarLista(); pintarCat(); pintarMapa(); resolverNombres();
     if (curId) pintarDetalle(false);
   }, e => { clearTimeout(timer); status("No se pueden leer los hallazgos en esta vista."); });
   db.doc("config/app").onSnapshot(s => { cfg = s.exists ? {...s.data()} : {}; }, () => {});

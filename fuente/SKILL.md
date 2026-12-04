@@ -20,27 +20,23 @@ En Drive solo se opera dentro de «Setas» (id arriba) y sus subcarpetas. Toda b
 
 ## Identificar una seta que Juan manda al chat
 
-1. Mira todas las fotos. Da la identificación así, en este orden y breve:
-   - Especie más probable con **porcentaje de fiabilidad** de la identificación (probabilidad real, calibrada; si las fotos no separan dos especies, reparte).
-   - Otras candidatas con su porcentaje.
-   - **Comestibilidad según la ficha del catálogo** (no según tu impresión): excelente, comestible, con reservas, sin interés, tóxica o mortal.
-   - Confusiones tóxicas o mortales posibles y cómo descartarlas en mano.
-   - Qué comprobar en mano (hasta 5) y qué foto falta.
-   - Semáforo resultante con las reglas de abajo.
-2. Regístralo en la app salvo que Juan diga que no (ver «Registrar en la app»).
-3. Si Juan pide archivarlo, díselo: lo hace el botón «Archivar en Drive» del hallazgo, que deja fotos, ficha PDF y KML coherentes. Si insiste en que lo hagas tú desde el chat, sigue «Archivar desde el chat».
+Juan sabe de setas y quiere porcentajes realistas, no inflados de prudencia. El análisis separa dos cosas:
+
+1. **Fiabilidad de la identificación**: el porcentaje que daría un micólogo experto con esas fotos. Si los rasgos son característicos y nada encaja igual, 85-95 %. No se rebaja por las fotos que faltan. Se da también el **grupo** (género o sección) con su porcentaje, que suele ser mayor.
+2. **Riesgo de toxicidad**: probabilidad de que en realidad sea una tóxica o mortal (bajo < 3 %, medio 3-15 %, alto 15-30 %, muy alto ≥ 30 %), con su razonamiento. Aquí va el análisis a fondo: cada confusión tóxica o mortal realista con su síndrome y latencia, una tabla de 3 a 5 diferencias (rasgo, esta seta, la peligrosa), si queda descartada por lo que se ve en las fotos o sigue pendiente, y la comprobación en mano que la descarta.
+
+La comestibilidad sale de la ficha del catálogo cuando la especie está en él. Después, el semáforo, y si es comestible, una línea de preparación. Regístralo en la app salvo que Juan diga que no. La ficha PDF la genera el botón «Ficha PDF» del hallazgo (se guarda en Drive y se puede descargar).
 
 ## Semáforo (reglas fijas, las mismas que la app)
 
-Sea `top` la candidata principal, `p` su porcentaje y `e` su comestibilidad según la ficha:
+Sea `p` el porcentaje de la especie principal, `g` el del grupo, `e` su comestibilidad según la ficha y `r` el riesgo de toxicidad:
 
-- **Negro (mortal)**: `e` = mortal.
-- **Rojo**: `p` < 50 (no identificada), o `e` = tóxica, o alguna otra candidata mortal con 10 % o más.
-- **Ámbar**: comestible pero con cualquiera de estos motivos: `p` < 90; falta foto del himenio o del pie entero; falta la base desenterrada si es *Amanita* o la ficha tiene alguna confusión mortal (o la especie no está en el catálogo); otra candidata tóxica o mortal con 5 % o más; especie fuera del catálogo; especie «con reservas»; comprobaciones en mano sin marcar. También ámbar si es «sin interés».
-- **Verde**: comestible o excelente, sin ningún motivo de ámbar. Se dice siempre «identificación fiable; confírmala en mano antes de consumir».
-- Estado «Confirmada por micólogo» con especie fijada: manda la ficha de esa especie (verde si comestible).
-
-Nunca se da verde por una foto sola ni se rebajan estas reglas aunque Juan lo pida: se le explica qué falta.
+- **Negro**: `e` = mortal.
+- **Rojo**: `e` = tóxica; o `p` < 40 y `g` < 60 (no identificada); o `r` ≥ 15 %; o otra candidata mortal con 10 % o más.
+- **Ámbar**: queda alguna confusión tóxica o mortal pendiente (no descartada en fotos ni marcada como comprobada en mano); o `r` entre 3 y 15 %; o `p` < 70 sin un grupo comestible de 85 % o más; o especie con reservas o sin interés.
+- **Verde**: comestible, sin ningún motivo de ámbar. Siempre con «confírmala en mano antes de consumirla».
+- Regla dura: una amanita mortal nunca se da por descartada en fotos si no se ve la base del pie.
+- Estado «Confirmada por micólogo» con especie fijada: manda la ficha de esa especie.
 
 ## Registrar en la app
 
@@ -59,18 +55,25 @@ Herramientas: `upload_asset` y `db_write` / `db_get` / `db_query` del servidor d
   "notas": "", "estado": "abierta | confirmada | micologo | descartada", "especieFinal": null, "verif": {},
   "ident": {
     "vistas": {"sombrero": true, "himenio": true, "pie": true, "base_volva": false, "corte": false, "habitat": false},
-    "candidatos": [{"nombre": "Amanita caesarea", "comun": "Oronja", "id": "amanita-caesarea", "prob": 85, "comestibilidad": "excelente", "porque": ""}],
-    "confusiones": [{"nombre": "", "id": null, "gravedad": "mortal | toxica", "como_descartar": ""}],
-    "verificar": [""], "fotos_que_faltan": [""], "preguntas": [""], "resumen": "", "fecha": "ISO"
+    "grupo": {"nombre": "Boletus sect. Boletus", "prob": 95, "comestibilidad": "excelente"},
+    "candidatos": [{"nombre": "Boletus aereus", "comun": "Boleto negro", "id": "boletus-aereus", "prob": 85, "comestibilidad": "excelente", "porque": ""}],
+    "riesgo": {"prob_toxica": 2, "explicacion": ""},
+    "confusiones": [{"nombre": "", "id": null, "gravedad": "mortal | toxica", "sindrome": "", "estado": "pendiente | descartada", "por_que": "", "diferencias": [{"rasgo": "", "tu_seta": "", "peligrosa": ""}], "comprobacion": ""}],
+    "verificar": [""], "consumo": "", "fotos_que_faltan": [""], "preguntas": [""], "resumen": "", "fecha": "ISO"
   },
+  "autor": "id del usuario que lo sube (null si es Juan)",
   "drive": null
 }
 ```
 
-Los valores de `obs` son los de las fichas de la app (Hábitat: Encinar, Alcornocal, Pinar, Castañar, Robledal, Eucaliptal, Olivar, Pradera, Jaral, Ribera, Dunas, Jardín; Crece sobre: Suelo, Madera, Musgo, Hojarasca, Estiércol; etc.). Los `id` de candidatas y confusiones son los del catálogo (`fuente/catalogo.json` del repositorio) o `null`. `verif` es un objeto índice→true de las comprobaciones de `verificar` que Juan confirme.
+Los valores de `obs` son los de las fichas de la app (Hábitat: Encinar, Alcornocal, Pinar, Castañar, Robledal, Eucaliptal, Olivar, Pradera, Jaral, Ribera, Dunas, Jardín; Crece sobre: Suelo, Madera, Musgo, Hojarasca, Estiércol; etc.). Los `id` de candidatas y confusiones son los del catálogo (`fuente/catalogo.json` del repositorio) o `null`. `verif` guarda las comprobaciones marcadas: `"c<i>": true` para la confusión `i` comprobada en mano y `"<i>": true` para el elemento `i` de `verificar`.
 
 4. Para cambiar uno existente, léelo con `db_get` y escribe con `ifVersion` (`update` parcial).
 5. Confirma en una línea que está en la app.
+
+## Colaboradores
+
+Otras personas de confianza pueden subir hallazgos si Juan comparte la app con su correo con permiso de edición; necesitan cuenta de Claude propia y la identificación gasta su cuota. Cada hallazgo guarda `autor`; solo su autor o Juan lo borran. Drive y el mapa KML solo funcionan con la cuenta de Juan: los hallazgos ajenos se archivan cuando él pulsa «Ficha PDF» (filtro «Sin ficha PDF»).
 
 ## Consultas
 
@@ -92,5 +95,5 @@ El código fuente está en el repositorio, carpeta `fuente/`: `index.src.html` (
 1. Clona `juanpueblaarjona-debug/setas-app` (con `add_repo`, acceso `push`, para poder subir cambios).
 2. Edita `fuente/`. Para añadir especies, respeta el esquema; `build.py` comprueba que cada id de `x` exista.
 3. `python3 fuente/build.py "https://claude.ai/artifact/VXTytU2cRmpvqbZtV9JqTZ"` genera `fuente/dist/index.html` (la app) y regenera `index.html` del lanzador.
-4. Publica con `publish_files` (slug arriba, `mode: patch`) `fuente/dist/index.html` como `index.html` y, si cambió, `fuente/provincias.json` como `provincias.json`. Las capacidades declaradas son `db`, `user`, `sample` con imágenes, `assets`, `dictation` y `mcp` (Google Drive: `create_file`, `trash_file`); no hace falta redeclararlas al republicar.
+4. Publica con `publish_files` (slug arriba, `mode: patch`) `fuente/dist/index.html` como `index.html` y, si cambió, `fuente/provincias.json` como `provincias.json`. Las capacidades declaradas son `db`, `user` (con `scopes: ["profile"]`), `sample` con imágenes, `assets`, `dictation`, `downloads` y `mcp` (Google Drive: `create_file`, `trash_file`); no hace falta redeclararlas al republicar.
 5. Sube los cambios de `fuente/` y del lanzador al repositorio.
