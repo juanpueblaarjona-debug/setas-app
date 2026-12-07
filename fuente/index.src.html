@@ -159,6 +159,8 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
 .chat .a{justify-self:start;background:var(--soft);border-radius:14px 14px 14px 4px;padding:10px 12px;max-width:95%;white-space:pre-wrap}
 .preg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .preg textarea{min-height:48px}
+textarea.escuchando{border-color:var(--red);box-shadow:0 0 0 3px rgba(196,50,31,.18)}
+.btn.escucha{background:var(--red);color:#fff;border-color:var(--red)}
 @media(max-width:600px){h1{font-size:26px}dl.ficha{grid-template-columns:minmax(0,1fr)}dl.ficha dt{margin-top:6px}.res .sp{font-size:22px}.ring{width:80px;height:80px}.ring b{width:62px;height:62px;font-size:21px}.conf td:first-child{width:32%}}
 @media(prefers-reduced-motion:no-preference){.sheet.on{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
 </style>
@@ -650,7 +652,7 @@ function enganchar(h){
   if (bs) bs.onclick = () => similares(h.id);
   const bq = $("#pregBtn"); if (bq) bq.onclick = () => preguntar(h.id);
   const tq = $("#pregIn"); if (tq) tq.onkeydown = ev => { if (ev.key === "Enter" && !ev.shiftKey){ ev.preventDefault(); preguntar(h.id); } };
-  const mq = $("#pregMic"); if (mq && dict){ mq.hidden = false; mq.onclick = () => { if (dictOn){ dict.stop().catch(() => {}); return; } dictDestino = "#pregIn"; dict.start().catch(e => { if (e?.code === "not_granted") mq.hidden = true; }); }; }
+  const mq = $("#pregMic"); if (mq && dict){ mq.hidden = false; mq.onclick = () => iniciarDictado("#pregIn", mq); }
   el.querySelectorAll("[data-delc]").forEach(b => b.onclick = () => { const hh = get(curId); const l = (hh.comparaciones || []).filter((_, i) => i !== +b.dataset.delc); hh.comparaciones = l; pintarRes(hh); guardar(hh.id, {comparaciones:l}); });
   el.querySelectorAll("input[data-v],input[data-c]").forEach(c => c.onchange = () => { const hh = get(curId); const k = c.dataset.c != null ? "c" + c.dataset.c : c.dataset.v; const verif = {...(hh.verif || {}), [k]:c.checked}; hh.verif = verif; pintarRes(hh); pintarLista(); guardar(hh.id, {verif}); });
 }
@@ -948,17 +950,35 @@ Semáforo: ${e.titulo}`;
 
 /* ---------- Dictado ---------- */
 let dictOn = false, dictDestino = "#dNotas";
+// El texto aparece mientras hablas (parcial) y se fija al terminar cada frase.
+let dictBase = "";
+function botonesDictado(){
+  const n = $("#dMic"), q = $("#pregMic");
+  if (n) n.textContent = dictOn && dictDestino === "#dNotas" ? "■ Parar dictado" : "🎙 Dictar";
+  if (q) q.textContent = dictOn && dictDestino === "#pregIn" ? "■" : "🎙";
+  [n, q].forEach(b => b && b.classList.toggle("escucha", dictOn && ((b === n && dictDestino === "#dNotas") || (b === q && dictDestino === "#pregIn"))));
+}
+function iniciarDictado(sel, btn){
+  if (!dict) return;
+  if (dictOn){ dict.stop().catch(() => {}); return; }
+  dictDestino = sel;
+  const t = $(sel); dictBase = t && t.value.trim() ? t.value.replace(/\s*$/, " ") : "";
+  dict.start().catch(e => { if (e?.code === "not_granted" && btn) btn.hidden = true; else if (e?.code !== "cancelled") toast("No se pudo iniciar el dictado."); });
+  if (t){ if (!t.dataset.ph) t.dataset.ph = t.placeholder; t.placeholder = "Escuchando… habla ahora"; t.classList.add("escuchando"); }
+}
 function montarDictado(){
   const b = $("#dMic"); if (!dict || !b) return; b.hidden = false;
-  b.onclick = () => {
-    if (dictOn){ dict.stop().catch(() => {}); return; }
-    dictDestino = "#dNotas"; dict.start().catch(e => { if (e?.code === "not_granted") b.hidden = true; });
-  };
+  b.onclick = () => iniciarDictado("#dNotas", b);
 }
 function engancharDictado(){
   if (!dict) return;
-  dict.onState(({state}) => { dictOn = state === "listening"; const b = $("#dMic"); if (b) b.textContent = dictOn ? "■ Parar dictado" : "🎙 Dictar"; if (!dictOn && curId && dictDestino === "#dNotas"){ const t = $("#dNotas"); if (t) guardar(curId, {notas:t.value}); } });
-  dict.onFinal(({text}) => { const t = $(dictDestino); if (t && text){ t.value = (t.value ? t.value.replace(/\s*$/, " ") : "") + text; } });
+  dict.onState(({state}) => {
+    dictOn = state === "listening"; botonesDictado();
+    const t = $(dictDestino);
+    if (!dictOn && t){ t.placeholder = t.dataset.ph || t.placeholder; t.classList.remove("escuchando"); if (dictBase) t.value = dictBase.trimEnd(); if (curId && dictDestino === "#dNotas") guardar(curId, {notas:t.value}); }
+  });
+  dict.onPartial(({text}) => { const t = $(dictDestino); if (t && text){ t.value = dictBase + text; t.scrollTop = t.scrollHeight; } });
+  dict.onFinal(({text}) => { if (!text) return; dictBase += (dictBase && !/\s$/.test(dictBase) ? " " : "") + text.trim() + " "; const t = $(dictDestino); if (t) t.value = dictBase; });
 }
 
 /* ---------- Identificación ---------- */
@@ -1261,52 +1281,63 @@ async function fichaPDF(h){
   return d.output("blob");
 }
 const nombreArchivo = h => `${(h.fecha || "").slice(0, 10)} ${tituloDe(h)}${h.lugar ? " - " + h.lugar : ""}`.replace(/[\\/:*?"<>|]/g, "").slice(0, 120);
-function listo(h, pdf){
+function listo(h, pdf, aviso){
   const b = $("#busy"); $("#busyTxt").innerHTML = `<div style="font-size:18px;margin-bottom:10px">Ficha lista</div>
-    ${h.drive?.fichaUrl && okUrl(h.drive.fichaUrl) ? `<a class="btn pri" style="width:100%;margin-bottom:8px" href="${esc(h.drive.fichaUrl)}" target="_blank" rel="noopener">Abrir en Drive</a>` : ""}
-    ${dl ? `<button class="btn" style="width:100%;margin-bottom:8px" id="bDl">Descargar PDF</button>` : ""}
+    ${aviso ? `<div class="box" style="margin-bottom:10px;border-color:#e9b9b1"><b>No se ha guardado en Drive.</b> ${esc(aviso)} Puedes descargar la ficha y volver a intentarlo luego: lo ya subido no se repite.</div>` : ""}
+    ${!aviso && h.drive?.fichaUrl && okUrl(h.drive.fichaUrl) ? `<a class="btn pri" style="width:100%;margin-bottom:8px" href="${esc(h.drive.fichaUrl)}" target="_blank" rel="noopener">Abrir en Drive</a>` : ""}
+    ${dl ? `<button class="btn ${aviso || !h.drive?.fichaUrl ? "pri" : ""}" style="width:100%;margin-bottom:8px" id="bDl">Descargar PDF</button>` : ""}
     <button class="btn" style="width:100%" id="bOk">Cerrar</button>`;
   b.style.display = "flex";
   $("#bOk").onclick = () => { busy(); $("#busyTxt").textContent = ""; };
-  const x = $("#bDl"); if (x) x.onclick = () => dl.save({filename:`Ficha - ${nombreArchivo(h)}.pdf`, data:pdf}).catch(() => toast("No se ha descargado."));
+  const x = $("#bDl"); if (x) x.onclick = () => dl.save({filename:`Ficha - ${nombreArchivo(h)}.pdf`, data:pdf}).catch(e => toast(e?.code === "cancelled" || e?.code === "declined" ? "Descarga cancelada." : "No se ha podido descargar."));
+}
+// Sube un archivo a Drive; si el envío como archivo adjunto falla, lo reintenta una vez en base64 (no llegó a subirse).
+async function subirDrive(blob, name, type, input){
+  try { return await drive("create_file", {...input, base64Content:await contenido(blob, name, type)}); }
+  catch(e){
+    if (fileArgs && ["bad_request","capability_disabled","transform_error","upstream_error"].includes(e?.code) && blob.size < 900000){
+      fileArgs = false; return await drive("create_file", {...input, base64Content:await b64(blob)});
+    }
+    throw e;
+  }
+}
+async function archivarDrive(id, pdf){
+  const h = get(id), base = nombreArchivo(h);
+  let dv = {...(h.drive || {})}; dv.fotos = dv.fotos || [];
+  if (!dv.folderId){
+    busy("Creando la carpeta en Drive…");
+    const p = await drive("create_file", {title:base, contentMimeType:"application/vnd.google-apps.folder", parentId:SETAS});
+    if (!p.id) throw {code:"tool_error"};
+    dv.folderId = p.id; dv.url = p.viewUrl || `https://drive.google.com/drive/folders/${p.id}`;
+    await guardar(id, {drive:{...dv}});
+  }
+  let i = 0;
+  for (const f of h.fotos || []){
+    i++; if (dv.fotos.includes(f.id)) continue;
+    busy(`Guardando foto ${i} de ${h.fotos.length} en Drive…`);
+    await subirDrive(await conGPS(await getBlob(f), h), `foto-${i}.jpg`, "image/jpeg", {title:`${base} - foto ${i}.jpg`, contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:dv.folderId});
+    dv.fotos.push(f.id); await guardar(id, {drive:{...dv}});
+  }
+  busy("Guardando la ficha en Drive…");
+  const p = await subirDrive(pdf, "ficha.pdf", "application/pdf", {title:`Ficha - ${base}.pdf`, contentMimeType:"application/pdf", disableConversionToGoogleType:true, parentId:dv.folderId});
+  if (dv.fichaId && p.id){ try { await drive("trash_file", {fileId:dv.fichaId}); } catch(e){} }
+  if (p.id){ dv.fichaId = p.id; dv.fichaUrl = p.viewUrl || `https://drive.google.com/file/d/${p.id}/view`; }
+  dv.fecha = new Date().toISOString();
+  await guardar(id, {drive:dv}); get(id).drive = dv;
+  try { busy("Actualizando el mapa en Drive…"); await kml(true); } catch(e){}
 }
 async function fichaYArchivo(id){
   const h = get(id); if (!h) return;
-  try {
-    busy("Preparando la ficha…");
-    const conDrive = soyDueno && mcp;
-    let dv = {...(h.drive || {})}; dv.fotos = dv.fotos || [];
-    const base = nombreArchivo(h);
-    if (conDrive && !dv.folderId){
-      busy("Creando la carpeta en Drive…");
-      const p = await drive("create_file", {title:base, contentMimeType:"application/vnd.google-apps.folder", parentId:SETAS});
-      if (!p.id) throw {code:"tool_error"};
-      dv.folderId = p.id; dv.url = p.viewUrl || `https://drive.google.com/drive/folders/${p.id}`;
-      await guardar(id, {drive:{...dv}});
-    }
-    if (conDrive){
-      let i = 0;
-      for (const f of h.fotos || []){
-        i++; if (dv.fotos.includes(f.id)) continue;
-        busy(`Guardando foto ${i} de ${h.fotos.length} en Drive…`);
-        await drive("create_file", {title:`${base} - foto ${i}.jpg`, base64Content:await contenido(await conGPS(await getBlob(f), get(id)), `foto-${i}.jpg`, "image/jpeg"), contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:dv.folderId});
-        dv.fotos.push(f.id); await guardar(id, {drive:{...dv}});
-      }
-    }
-    busy("Componiendo la ficha en PDF…");
-    const pdf = await fichaPDF(get(id));
-    if (conDrive){
-      busy("Guardando la ficha en Drive…");
-      const p = await drive("create_file", {title:`Ficha - ${base}.pdf`, base64Content:await contenido(pdf, "ficha.pdf", "application/pdf"), contentMimeType:"application/pdf", disableConversionToGoogleType:true, parentId:dv.folderId});
-      if (dv.fichaId && p.id){ try { await drive("trash_file", {fileId:dv.fichaId}); } catch(e){} }
-      if (p.id){ dv.fichaId = p.id; dv.fichaUrl = p.viewUrl || `https://drive.google.com/file/d/${p.id}/view`; }
-      dv.fecha = new Date().toISOString();
-      await guardar(id, {drive:dv}); get(id).drive = dv;
-      try { busy("Actualizando el mapa en Drive…"); await kml(true); } catch(e){}
-    }
-    if (!conDrive && !dl){ busy(); toast("Ficha generada, pero en esta vista no se puede guardar ni descargar."); return; }
-    listo(get(id), pdf);
-  } catch(e){ busy(); toast(errDrive(e), 5000); }
+  let pdf;
+  try { busy("Componiendo la ficha en PDF…"); pdf = await fichaPDF(h); }
+  catch(e){ busy(); toast("No se pudo componer el PDF. Prueba otra vez.", 4500); return; }
+  let aviso = "";
+  if (soyDueno && mcp){
+    try { await archivarDrive(id, pdf); }
+    catch(e){ aviso = errDrive(e) + (e?.code ? ` (código ${e.code}${e.message ? ": " + String(e.message).slice(0, 120) : ""})` : ""); }
+  }
+  if (!dl && aviso){ busy(); toast(aviso, 7000); return; }
+  listo(get(id), pdf, aviso);
 }
 async function kml(silencioso){
   if (!mcp){ toast("Abre la aplicación en Claude con Google Drive conectado."); return; }
