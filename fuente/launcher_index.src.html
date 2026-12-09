@@ -107,7 +107,16 @@ async function posOffline(){
   else { tit.textContent = 'No se ha podido obtener la posición'; txt.textContent = 'Activa la ubicación del móvil y permite que esta app la use.'; }
 }
 document.getElementById('otraVez').onclick = posOffline;
+// «Usar mi posición actual» desde un hallazgo: ?pos=<id> toma la posición y vuelve a la app.
+const posPara = new URLSearchParams(location.search).get('pos');
 async function arrancar(){
+  if (posPara && /^[0-9a-z]+$/.test(posPara)){
+    est.textContent = 'Tomando tu posición…';
+    const p = anotar(await posicion(20000));
+    if (!p){ est.textContent = 'No se pudo obtener la posición. Activa la ubicación y permite que esta página la use.'; document.getElementById('panel').hidden = false; return; }
+    const h = hashP(), extra = 'F' + posPara;
+    est.textContent = 'Volviendo a la app…'; location.replace(APP + (h ? h + '-' + extra : '#geo-' + extra)); return;
+  }
   est.textContent = 'Comprobando conexión…';
   const red = await hayRed();
   document.getElementById('offline').hidden = red;

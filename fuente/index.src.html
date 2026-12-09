@@ -159,6 +159,10 @@ dl.ficha dt{font-weight:700;color:var(--mute);font-size:14px}dl.ficha dd{margin:
 .chat .a{justify-self:start;background:var(--soft);border-radius:14px 14px 14px 4px;padding:10px 12px;max-width:95%;white-space:pre-wrap}
 .preg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .preg textarea{min-height:48px}
+.tile.elegida{outline:4px solid var(--forest);outline-offset:-4px}
+.tile .marca{position:absolute;top:8px;right:8px;z-index:2;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.9);color:#1f4d3a;display:grid;place-items:center;font-weight:700;border:2px solid #1f4d3a}
+#selBar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:25;background:var(--bg);border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;padding:8px 12px;box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+#selBar span{flex:1}
 textarea.escuchando{border-color:var(--red);box-shadow:0 0 0 3px rgba(196,50,31,.18)}
 .btn.escucha{background:var(--red);color:#fff;border-color:var(--red)}
 @media(max-width:600px){h1{font-size:26px}dl.ficha{grid-template-columns:minmax(0,1fr)}dl.ficha dt{margin-top:6px}.res .sp{font-size:22px}.ring{width:80px;height:80px}.ring b{width:62px;height:62px;font-size:21px}.conf td:first-child{width:32%}}
@@ -328,7 +332,7 @@ function tiff(v, t){
 }
 
 /* ---------- Imágenes ---------- */
-async function reducir(file, max = 1600, q = .85){
+async function reducir(file, max = 1400, q = .8){
   let src;
   try { src = await createImageBitmap(file, {imageOrientation:"from-image"}); }
   catch(e){ src = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); }); }
@@ -370,6 +374,7 @@ function leerHashGeo(){
   if (!h.startsWith("geo-")) return [];
   const out = [];
   for (const t of h.slice(4).split("-")){
+    const f = t.match(/^F([0-9a-z]+)$/); if (f){ fijarEn = f[1]; continue; }
     const m = t.match(/^([0-9a-z]+)A(N?[0-9a-z]+)O(N?[0-9a-z]+)P([0-9a-z]+)$/);
     if (!m) continue;
     const sec = parseInt(m[1], 36), lat = n36(m[2]) / 1e5, lon = n36(m[3]) / 1e5, acc = parseInt(m[4], 36);
@@ -378,9 +383,17 @@ function leerHashGeo(){
   try { history.replaceState(null, "", location.pathname + location.search); } catch(e){ try { location.hash = ""; } catch(e2){} }
   return out;
 }
+let fijarEn = null;
 async function importarPuntos(){
   const l = leerHashGeo(); if (!l.length || !db) return;
   for (const p of l){ try { await db.collection("puntos").doc(p.id).set({t:p.t, lat:p.lat, lon:p.lon, acc:p.acc, autor:myId || null}); } catch(e){} }
+  // «Usar mi posición actual»: la posición más reciente va al hallazgo indicado.
+  if (fijarEn){
+    const p = l.reduce((a, b) => (a && a.t > b.t ? a : b), null), id = fijarEn; fijarEn = null;
+    if (p && Date.now() - new Date(p.t).getTime() < 15 * 60000){
+      try { await ref(id).update({lat:+p.lat.toFixed(6), lon:+p.lon.toFixed(6), gps:"aqui", gpsAcc:p.acc ?? null, gpsMin:null, actualizado:new Date().toISOString()}); setTimeout(() => { abrir(id); toast("Ubicación guardada con tu posición actual."); }, 600); } catch(e){}
+    }
+  }
 }
 const MAXMIN = 45;
 function puntoPara(h){
@@ -395,13 +408,27 @@ function puntoPara(h){
   return mejor;
 }
 const asignados = new Set();
+// Otro hallazgo tuyo con ubicación cuya foto se hizo a 45 minutos o menos (misma salida al campo).
+function hermanoPara(h){
+  if (!h.fecha) return null;
+  const t = new Date(h.fecha).getTime(); if (!isFinite(t)) return null;
+  let mejor = null;
+  for (const o of H){
+    if (o.id === h.id || o.lat == null || o.gps === "hermano" || (o.autor || myId) !== (h.autor || myId)) continue;
+    const d = Math.abs(new Date(o.fecha).getTime() - t) / 60000;
+    if (d <= MAXMIN && (!mejor || d < mejor.d)) mejor = {o, d};
+  }
+  return mejor;
+}
 function autoUbicar(){
   if (!db) return;
   for (const h of H){
     if (h.lat != null || asignados.has(h.id) || !esMio(h)) continue;
-    const m = puntoPara(h); if (!m) continue;
-    asignados.add(h.id);
-    guardar(h.id, {lat:+m.p.lat.toFixed(6), lon:+m.p.lon.toFixed(6), gps:"movil", gpsMin:Math.round(m.d), gpsAcc:m.p.acc ?? null});
+    // Sin fecha propia de la foto (p. ej., reenviada por WhatsApp) la hora no dice dónde se hizo: no se asigna sola.
+    if (h.fechaExif === false || (h.fechaExif == null && h.fecha === h.creado)) continue;
+    const m = puntoPara(h), q = hermanoPara(h);
+    if (m && (!q || m.d <= q.d)){ asignados.add(h.id); guardar(h.id, {lat:+m.p.lat.toFixed(6), lon:+m.p.lon.toFixed(6), gps:"movil", gpsMin:Math.round(m.d), gpsAcc:m.p.acc ?? null}); }
+    else if (q){ asignados.add(h.id); guardar(h.id, {lat:q.o.lat, lon:q.o.lon, gps:"hermano", gpsMin:Math.round(q.d), gpsDe:tituloDe(q.o)}); }
   }
 }
 
@@ -421,7 +448,7 @@ async function nuevo(files){
     const {fotos, meta} = await subirFotos(files);
     const id = "h" + Date.now().toString(36);
     const ahora = new Date().toISOString();
-    await ref(id).set({creado:ahora, actualizado:ahora, fecha:meta.fecha || ahora, lat:meta.lat ?? null, lon:meta.lon ?? null, gps:meta.lat != null ? "foto" : null, lugar:"", fotos, obs:{}, notas:"", ident:null, verif:{}, estado:"abierta", especieFinal:null, drive:null, autor:myId || null});
+    await ref(id).set({creado:ahora, actualizado:ahora, fecha:meta.fecha || ahora, lat:meta.lat ?? null, lon:meta.lon ?? null, gps:meta.lat != null ? "foto" : null, lugar:"", fotos, obs:{}, notas:"", ident:null, verif:{}, estado:"abierta", especieFinal:null, drive:null, autor:myId || null, fechaExif:!!meta.fecha});
     busy(); abrir(id);
     if (meta.lat == null){ const m = puntoPara({fecha:meta.fecha || ahora, autor:myId || null}); if (m) toast(`Ubicación tomada de la posición del móvil (a ${Math.round(m.d)} min de la foto).`, 4500); else toast("Sin ubicación: ni la foto la traía ni hay posición del móvil de esa hora. Puedes ponerla en «Dónde y cuándo».", 6500); }
   } catch(e){ busy(); toast("No se pudieron subir las fotos."); }
@@ -488,25 +515,70 @@ function chipsH(){
   const ops = [["todos","Todos"],["verde","Verdes"],["ambar","Ámbar"],["rojo","Rojos"]];
   if (H.some(h => !esMio(h))) ops.splice(1, 0, ["mios","Míos"]);
   if (soyDueno && mcp) ops.push(["archivar","Sin ficha PDF"]);
-  $("#filtrosH").innerHTML = H.length ? ops.map(([k, t]) => `<button class="chip ${k === filtroH ? "on" : ""}" data-f="${k}">${["verde","ambar","rojo"].includes(k) ? `<span class="dot n-${k}"></span>` : ""}${t} <span class="muted small">${n(k)}</span></button>`).join("") : "";
+  if (H.length > 1) ops.push(["sel", modoSel ? "✓ Seleccionando" : "Seleccionar"]);
+  $("#filtrosH").innerHTML = H.length ? ops.map(([k, t]) => `<button class="chip ${k === filtroH || (k === "sel" && modoSel) ? "on" : ""}" data-f="${k}">${["verde","ambar","rojo"].includes(k) ? `<span class="dot n-${k}"></span>` : ""}${t}${k === "sel" ? "" : ` <span class="muted small">${n(k)}</span>`}</button>`).join("") : "";
 }
-$("#filtrosH").onclick = e => { const b = e.target.closest(".chip"); if (!b) return; filtroH = b.dataset.f; pintarLista(); };
+$("#filtrosH").onclick = e => { const b = e.target.closest(".chip"); if (!b) return; if (b.dataset.f === "sel"){ modoSel = !modoSel; sel.clear(); pintarLista(); return; } filtroH = b.dataset.f; pintarLista(); };
+let modoSel = false; const sel = new Set();
+function barraSel(){
+  let b = $("#selBar");
+  if (!modoSel){ if (b) b.remove(); return; }
+  if (!b){ b = document.createElement("div"); b.id = "selBar"; document.body.appendChild(b); }
+  const n = sel.size;
+  b.innerHTML = `<span><b>${n}</b> seleccionado${n === 1 ? "" : "s"}</span><button class="btn" id="sUnir" ${n < 2 ? "disabled" : ""}>Unir</button><button class="btn danger" id="sBorrar" ${n ? "" : "disabled"}>Borrar</button><button class="btn" id="sFin">Hecho</button>`;
+  $("#sFin").onclick = () => { modoSel = false; sel.clear(); pintarLista(); };
+  $("#sBorrar").onclick = () => borrarConfirmado([...sel]);
+  $("#sUnir").onclick = () => unir([...sel]);
+}
+function confirmar(texto, boton, accion){
+  const b = $("#busy"); $("#busyTxt").innerHTML = `<div style="margin-bottom:12px">${texto}</div><button class="btn danger" style="width:100%;margin-bottom:8px" id="cSi">${boton}</button><button class="btn" style="width:100%" id="cNo">Cancelar</button>`;
+  b.style.display = "flex"; $("#cNo").onclick = () => busy(); $("#cSi").onclick = () => { busy(); accion(); };
+}
+function borrarConfirmado(ids){
+  const l = ids.map(get).filter(h => h && (soyDueno || esMio(h))); if (!l.length) return;
+  confirmar(`¿Borrar ${l.length === 1 ? `«${esc(tituloDe(l[0]))}»` : `${l.length} hallazgos`}? No se puede deshacer en la app; lo archivado en Drive se conserva.`, "Borrar", async () => {
+    for (const h of l){ try { await ref(h.id).delete(); } catch(e){} }
+    if (l.some(h => h.id === curId)) cerrar();
+    sel.clear(); modoSel = false; pintarLista(); toast(l.length === 1 ? "Hallazgo borrado." : `${l.length} hallazgos borrados.`);
+  });
+}
+function unir(ids){
+  const l = ids.map(get).filter(h => h && (soyDueno || esMio(h))); if (l.length < 2) return;
+  const dest = l.slice().sort((a, b) => (b.ident ? 1 : 0) - (a.ident ? 1 : 0) || (b.fotos?.length || 0) - (a.fotos?.length || 0))[0];
+  const otros = l.filter(h => h !== dest);
+  confirmar(`¿Unir ${l.length} hallazgos en «${esc(tituloDe(dest))}»? Se juntan las fotos, notas y conversaciones, y ${otros.length === 1 ? "se borra el otro" : `se borran los otros ${otros.length}`}. Después conviene volver a analizar.`, "Unir", async () => {
+    const vistos = new Set(), fotos = [];
+    [dest, ...otros].forEach(h => (h.fotos || []).forEach(f => { if (!vistos.has(f.id)){ vistos.add(f.id); fotos.push(f); } }));
+    const conGps = [dest, ...otros].find(h => h.lat != null && h.gps !== "hermano") || [dest, ...otros].find(h => h.lat != null);
+    const obs = {...Object.assign({}, ...otros.map(h => h.obs || {})), ...(dest.obs || {})};
+    const patch = {fotos, obs, notas:[dest, ...otros].map(h => (h.notas || "").trim()).filter(Boolean).join("\n"),
+      chat:[dest, ...otros].flatMap(h => h.chat || []).slice(-20), comparaciones:[dest, ...otros].flatMap(h => h.comparaciones || []).slice(0, 10),
+      fecha:[dest, ...otros].map(h => h.fecha).sort()[0], lugar:dest.lugar || otros.map(h => h.lugar).find(Boolean) || ""};
+    if (conGps){ Object.assign(patch, {lat:conGps.lat, lon:conGps.lon, gps:conGps.gps, gpsMin:conGps.gpsMin ?? null, gpsAcc:conGps.gpsAcc ?? null}); }
+    try {
+      busy("Uniendo…"); await guardar(dest.id, patch);
+      for (const h of otros){ try { await ref(h.id).delete(); } catch(e){} }
+      busy(); sel.clear(); modoSel = false; pintarLista(); abrir(dest.id); toast("Unidos. Pulsa «Volver a analizar» para que tenga en cuenta todas las fotos.", 5000);
+    } catch(e){ busy(); toast("No se pudo unir."); }
+  });
+}
 function pintarLista(){
   const el = $("#lista"); chipsH();
   if (!db){ el.innerHTML = `<div class="empty">Para guardar hallazgos abre la aplicación con tu cuenta de Claude.</div>`; return; }
   if (!H.length){ el.innerHTML = `<div class="empty">Todavía no hay hallazgos. Haz una foto o sube las del campo.</div>`; return; }
   const l = H.filter(h => { const n = evaluar(h).nivel; return filtroH === "todos" || (filtroH === "mios" ? esMio(h) : filtroH === "archivar" ? !h.drive?.fichaId : n === filtroH || (filtroH === "rojo" && n === "mortal")); });
+  barraSel();
   if (!l.length){ el.innerHTML = `<div class="empty">Ningún hallazgo con ese filtro.</div>`; return; }
   el.innerHTML = `<div class="grid">` + l.map(h => {
     const e = evaluar(h), f = h.fotos?.[0];
     const meta = [fmtF(h.fecha), h.lugar].filter(Boolean).join(" · ");
     const autor = !esMio(h) && nombres[h.autor] ? ` · ${nombres[h.autor]}` : "";
-    return `<button class="tile" data-id="${esc(h.id)}">${f ? `<img alt="" loading="lazy" src="${blobUrl(f.id)}">` : ""}
+    return `<button class="tile ${modoSel && sel.has(h.id) ? "elegida" : ""}" data-id="${esc(h.id)}">${modoSel ? `<span class="marca">${sel.has(h.id) ? "✓" : ""}</span>` : ""}${f ? `<img alt="" loading="lazy" src="${blobUrl(f.id)}">` : ""}
       <span class="pill bg-${e.nivel}">${e.pct != null ? e.pct + " %" : esc(NIV[e.nivel])}</span>${h.drive?.fichaId ? `<span class="pdf">PDF</span>` : ""}
       <span class="shade"><div class="nm">${esc(tituloDe(h))}</div>${e.top ? `<div class="sc">${esc(nombreDe(e.top))}</div>` : ""}<div class="mt">${esc(meta + autor)}</div></span></button>`;
   }).join("") + `</div>`;
 }
-$("#lista").addEventListener("click", e => { const c = e.target.closest(".tile"); if (c) abrir(c.dataset.id); });
+$("#lista").addEventListener("click", e => { const c = e.target.closest(".tile"); if (!c) return; if (modoSel){ const id = c.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); pintarLista(); return; } abrir(c.dataset.id); });
 
 /* ---------- Detalle ---------- */
 function abrir(id, n = 0){ const h = get(id); if (!h){ if (n < 15) setTimeout(() => abrir(id, n + 1), 300); return; } curId = id; pintarDetalle(true); $("#det").classList.add("on"); $("#det").scrollTop = 0; }
@@ -522,7 +594,7 @@ function pintarDetalle(full){
   const h = get(curId); if (!h) return;
   const el = $("#det");
   if (full){
-    el.innerHTML = `<div class="bar"><button class="btn" id="dBack" aria-label="Volver">←</button><h2 id="dTit"></h2></div>
+    el.innerHTML = `<div class="bar"><button class="btn" id="dBack" aria-label="Volver">←</button><h2 id="dTit"></h2><button class="btn" id="dDelTop" aria-label="Borrar hallazgo" title="Borrar hallazgo">🗑</button></div>
     <div class="hero" id="dFotos"></div>
     <div class="wrap">
       <div id="dRes"></div>
@@ -564,7 +636,8 @@ function pintarDetalle(full){
     $("#dFinal").value = h.especieFinal || "";
     $("#dFinal").onchange = e => guardar(h.id, {especieFinal:e.target.value || null});
     const puedeBorrar = soyDueno || esMio(h);
-    $("#dDel").hidden = !puedeBorrar;
+    $("#dDel").hidden = !puedeBorrar; $("#dDelTop").hidden = !puedeBorrar;
+    $("#dDelTop").onclick = () => borrarConfirmado([curId]);
     $("#dDel").onclick = () => borrar(get(curId));
     $("#dAutor").textContent = !esMio(h) ? `Subido por ${nombres[h.autor] || "otra persona"}.` : "";
     montarDictado();
@@ -587,10 +660,10 @@ function pintarFotos(h){
 function pintarLoc(h){
   const el = $("#dLoc");
   const f = `<p style="margin:0 0 6px">${esc(fmtF(h.fecha))}</p>`;
-  if (h.lat == null){ el.innerHTML = f + `<div class="box" style="margin:0"><b>Sin coordenadas.</b> Para ponerlas: en Google Maps mantén pulsado el sitio, toca las coordenadas que salen arriba para copiarlas y pégalas abajo. En el campo, el mapa satélite tiene «Mi posición» y «Copiar».</div>`; return; }
+  if (h.lat == null){ el.innerHTML = f + `<a class="btn pri" style="width:100%;margin-bottom:8px" href="${GH}?pos=${encodeURIComponent(h.id)}" target="_blank" rel="noopener">📍 Usar mi posición actual</a><div class="box" style="margin:0"><b>Sin coordenadas.</b> Si estás en el sitio, pulsa el botón de arriba: toma tu posición y vuelve a la app. Si no, en Google Maps mantén pulsado el sitio, toca las coordenadas que salen arriba para copiarlas y pégalas abajo. En el campo, el mapa satélite tiene «Mi posición» y «Copiar».</div>`; return; }
   const g = `https://www.google.com/maps?q=${h.lat},${h.lon}`;
-  el.innerHTML = f + `<p style="margin:0">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} <span class="muted small">(${h.gps === "foto" ? "de la foto" : h.gps === "movil" ? `posición del móvil${h.gpsMin != null ? `, a ${h.gpsMin} min de la foto` : ""}${h.gpsAcc ? `, ±${h.gpsAcc} m` : ""}` : "puesta a mano"})</span></p>
-   <div class="rowb"><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${GH}mapa.html#${enc([pt(h)])}" target="_blank" rel="noopener">Mapa satélite</a></div>`;
+  el.innerHTML = f + `<p style="margin:0">${h.lat.toFixed(5)}, ${h.lon.toFixed(5)} <span class="muted small">(${h.gps === "foto" ? "de la foto" : h.gps === "movil" ? `posición del móvil${h.gpsMin != null ? `, a ${h.gpsMin} min de la foto` : ""}${h.gpsAcc ? `, ±${h.gpsAcc} m` : ""}` : h.gps === "hermano" ? `la de «${esc(h.gpsDe || "otro hallazgo")}», hecho ${h.gpsMin ?? 0} min antes o después` : h.gps === "aqui" ? `tu posición al pulsar el botón${h.gpsAcc ? `, ±${h.gpsAcc} m` : ""}` : "puesta a mano"})</span></p>
+   <div class="rowb"><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${GH}mapa.html#${enc([pt(h)])}" target="_blank" rel="noopener">Mapa satélite</a><a class="btn" href="${GH}?pos=${encodeURIComponent(h.id)}" target="_blank" rel="noopener">📍 Cambiar a mi posición</a></div>`;
 }
 function luces(n){ return `<span class="lights"><i class="r ${n === "rojo" || n === "mortal" ? "on" : ""}"></i><i class="a ${n === "ambar" ? "on" : ""}"></i><i class="g ${n === "verde" ? "on" : ""}"></i></span>`; }
 function pintarRes(h){
