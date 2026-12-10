@@ -1241,7 +1241,7 @@ async function imgData(f, max = 1100){
   const url = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(r.blob); });
   return {url, w:r.w, h:r.h};
 }
-async function fichaPDF(h){
+async function fichaPDFSimple(h){
   if (!window.jspdf) await cargar("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
   const {jsPDF} = window.jspdf, d = new jsPDF({unit:"mm", format:"a4", compress:true});
   const e = evaluar(h), id = h.ident || {}, top = e.top, ficha = top?.id && CATM[top.id];
@@ -1353,6 +1353,192 @@ async function fichaPDF(h){
   font("normal", 8.5, MUTE); d.text(lat1("Identificación por fotografía: no sustituye la confirmación en mano. Intoxicación: 112 · Toxicología 91 562 04 20."), M, y);
   return d.output("blob");
 }
+/* ---------- Ficha PDF con el diseño de la app ---------- */
+// Se compone la ficha en HTML con la tipografía y colores de la app, se fotografía por bloques (html2canvas)
+// y se coloca en páginas A4 sin partir bloques. Al final se añaden enlaces activos (Maps, app).
+const PRW = 714, PRCSS = `
+.pr{position:fixed;left:-12000px;top:0;width:${PRW}px;color:#17201a;background:#fff;font:15px/1.5 "Source Sans 3",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.pr *{box-sizing:border-box}
+.pr .blk{width:${PRW}px;padding:7px 0;background:#fff}
+.pr h3{font:700 19px/1.15 Fraunces,Georgia,serif;margin:0 0 10px;color:#17201a;display:flex;align-items:center;gap:8px}
+.pr h3:before{content:"";width:5px;height:20px;border-radius:3px;background:#1f4d3a;display:inline-block}
+.pr h3.r:before{background:#c62828}.pr h3.a:before{background:#d69a05}
+.pr .hdr{border-radius:22px;padding:22px 24px;color:#fff;display:flex;justify-content:space-between;gap:18px;align-items:center}
+.pr .hdr.ambar{color:#1b1500}
+.pr .est{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.pr .lights{display:inline-flex;gap:5px;background:rgba(0,0,0,.35);padding:4px 6px;border-radius:999px}
+.pr .lights i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.25);display:block}
+.pr .lights i.on{box-shadow:0 0 0 2px #fff}.pr .lights i.g.on{background:#3fd17e}.pr .lights i.a.on{background:#ffc21a}.pr .lights i.r.on{background:#ff4b3a}
+.pr .sp{font:700 34px/1.05 Fraunces,Georgia,serif;margin-top:6px}
+.pr .sci{font-style:italic;font-size:18px;opacity:.95;margin-top:2px}
+.pr .grp{font-size:14px;margin-top:6px;opacity:.95}
+.pr .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pr .tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pr .tw{background:rgba(255,255,255,.22);color:inherit}.pr .hdr.ambar .tw{background:rgba(0,0,0,.1)}
+.pr .e-excelente,.pr .e-comestible{background:#dff1e6;color:#185c36}.pr .e-precaucion{background:#fbefc8;color:#6b4d00}.pr .e-sin_valor{background:#e7eae8;color:#3f4a43}.pr .e-toxica{background:#fbdcd8;color:#8e1d12}.pr .e-mortal{background:#1a1a1a;color:#fff}
+.pr .ringw{flex:none;text-align:center;font-size:12px;font-weight:600}
+.pr .fotos{display:grid;gap:6px}
+.pr .hero{background:#0d0d0d;border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pr .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pr .thumbs img,.pr .hero img{display:block;border-radius:10px}
+.pr .resu{font-size:17px;line-height:1.5;background:#eef3ef;color:#17201a;border-radius:16px;padding:14px 16px;margin:0}
+.pr .collage{display:grid;grid-template-columns:auto 1fr;gap:6px}.pr .collage .col{display:grid;gap:6px;align-content:start}
+.pr .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pr dl{display:grid;grid-template-columns:96px 1fr;gap:5px 10px;margin:0;font-size:14px}
+.pr dt{font-weight:700;color:#56645a;font-size:12.5px;text-transform:none}.pr dd{margin:0}
+.pr .risk{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:2px 0 8px}
+.pr .risk span{padding:7px 2px;text-align:center;font-weight:700;font-size:13px;border-radius:8px;background:#eef3ef;color:#7d8a81}
+.pr .risk span.on.r0{background:#2f8f5b;color:#fff}.pr .risk span.on.r1{background:#d69a05;color:#1b1500}.pr .risk span.on.r2{background:#c62828;color:#fff}.pr .risk span.on.r3{background:#151515;color:#fff}
+.pr .small{font-size:13.5px}.pr .muted{color:#56645a}
+.pr ul{margin:0;padding:12px 14px 12px 30px;background:#fff8e6;border-radius:14px;font-size:14.5px}
+.pr ul li{margin:3px 0}
+.pr .conf{border:1px solid #d8e1da;border-radius:16px;overflow:hidden}
+.pr .conf .hd{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap}
+.pr .conf .hd b{font-size:17px;font-style:italic}
+.pr .conf .st{margin-left:auto;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:999px}
+.pr .st.ok{background:#dff1e6;color:#185c36}.pr .st.pend{background:#fbdcd8;color:#8e1d12}.pr .st.neu{background:#eef3ef;color:#17201a}
+.pr .conf .sind{padding:0 12px 8px;font-size:13.5px;color:#56645a}
+.pr table{width:100%;border-collapse:collapse;font-size:13.5px}
+.pr th,.pr td{padding:7px 10px;border-top:1px solid #d8e1da;text-align:left;vertical-align:top}
+.pr th{font-size:11.5px;color:#56645a;font-weight:700;background:#eef3ef}
+.pr td:first-child{font-weight:700;width:24%}
+.pr .ck{padding:9px 12px;border-top:1px solid #d8e1da;background:#eef3ef;font-size:13.5px}
+.pr .cand{display:grid;gap:8px}
+.pr .cand .r{display:grid;grid-template-columns:1fr 52px;gap:4px;align-items:center}
+.pr .cand .b{height:8px;border-radius:4px;background:#eef3ef;overflow:hidden;grid-column:1/-1}
+.pr .cand .b span{display:block;height:100%}
+.pr .cand .p{text-align:right;font-weight:700}
+.pr .qa .q{font-weight:700;margin-top:8px}.pr .qa .a{background:#eef3ef;border-radius:12px;padding:9px 12px;margin-top:4px;white-space:pre-wrap;font-size:14px}
+.pr .pie{font-size:12.5px;color:#56645a;border-top:1px solid #d8e1da;padding-top:10px}
+`;
+function anilloSVG(p, col, fondo){
+  const r = 40, c = 2 * Math.PI * r, d = Math.max(0, Math.min(100, p)) / 100 * c;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="${fondo}" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${d} ${c}" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="33" fill="rgba(0,0,0,.18)"/><text x="50" y="57" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="${col}">${Math.round(p)}%</text></svg>`;
+  return "data:image/svg+xml;base64," + btoa(svg);
+}
+async function imgCaja(f, bw, bh, cubrir){
+  // Imagen ya recortada o encajada al tamaño final (html2canvas no aplica object-fit).
+  const blob = await getBlob(f).catch(() => null); if (!blob) return null;
+  let src; try { src = await createImageBitmap(blob); } catch(e){ return null; }
+  const k = cubrir ? Math.max(bw / src.width, bh / src.height) : Math.min(bw / src.width, bh / src.height);
+  const w = Math.round(src.width * k), h = Math.round(src.height * k);
+  const cw = cubrir ? bw : w, ch = cubrir ? bh : h, c = document.createElement("canvas"), E = 2;
+  c.width = cw * E; c.height = ch * E;
+  c.getContext("2d").drawImage(src, (cw - w) / 2 * E, (ch - h) / 2 * E, w * E, h * E);
+  return {url:c.toDataURL("image/jpeg", .86), w:cw, h:ch};
+}
+async function bloquesFicha(h){
+  const e = evaluar(h), id = h.ident || {}, top = e.top, ficha = top?.id && CATM[top.id], B = [];
+  const claro = e.nivel === "ambar", tcol = claro ? "#1b1500" : "#ffffff";
+  const bgc = {verde:"#2f8f5b", ambar:"#d69a05", rojo:"#c62828", gris:"#7d8a81", mortal:"#151515"}[e.nivel];
+  const luces = `<span class="lights"><i class="r ${e.nivel === "rojo" || e.nivel === "mortal" ? "on" : ""}"></i><i class="a ${e.nivel === "ambar" ? "on" : ""}"></i><i class="g ${e.nivel === "verde" ? "on" : ""}"></i></span>`;
+  B.push(`<div class="hdr ${e.nivel}" style="background:${bgc}"><div style="flex:1;min-width:0">
+    <div class="est">${luces} ${esc(e.titulo)}</div>
+    <div class="sp">${esc(top ? (comunDe(top) || nombreDe(top)) : "Seta sin identificar")}</div>
+    ${top ? `<div class="sci">${esc(nombreDe(top))}</div>` : ""}
+    ${e.grupo && e.grupo.prob > (e.pct || 0) ? `<div class="grp">Grupo: ${esc(e.grupo.nombre)} · <b>${e.grupo.prob} %</b></div>` : ""}
+    <div class="tags">${e.ed ? `<span class="tag e-${esc(e.ed)}">${esc(ED[e.ed] || e.ed)}${ficha ? "" : " (estimado)"}</span>` : ""}<span class="tag tw">${esc(fmtF(h.fecha))}</span>${h.lugar ? `<span class="tag tw">${esc(h.lugar)}</span>` : ""}</div>
+    ${e.nivel === "verde" ? `<div class="small" style="margin-top:8px">Confírmala en mano antes de consumirla.</div>` : ""}</div>
+    ${e.pct != null ? `<div class="ringw"><img src="${anilloSVG(e.pct, tcol, claro ? "rgba(0,0,0,.15)" : "rgba(255,255,255,.3)")}" width="104" height="104"><div>fiabilidad</div></div>` : ""}</div>`);
+  const fotos = h.fotos || [];
+  if (fotos.length){
+    // Collage: foto principal grande y el resto juntas, sin franjas negras.
+    const b0 = await getBlob(fotos[0]).catch(() => null); let vert = false;
+    if (b0){ try { const bm = await createImageBitmap(b0); vert = bm.height > bm.width * 1.05; } catch(e){} }
+    let resto = fotos.slice(1);
+    if (vert){
+      const H0 = 420, hero = await imgCaja(fotos[0], 316, H0, true), lado = resto.slice(0, 2);
+      const sw = PRW - 316 - 6, sh = lado.length === 2 ? (H0 - 6) / 2 : H0;
+      const ls = (await Promise.all(lado.map(f => imgCaja(f, sw, sh, true)))).filter(Boolean);
+      B.push(`<div class="collage">${hero ? `<img src="${hero.url}" width="${hero.w}" height="${hero.h}" style="border-radius:14px;display:block">` : ""}<div class="col">${ls.map(t => `<img src="${t.url}" width="${t.w}" height="${t.h}" style="border-radius:14px;display:block">`).join("")}</div></div>`);
+      resto = resto.slice(2);
+    } else {
+      const hero = await imgCaja(fotos[0], PRW, 360, true);
+      if (hero) B.push(`<img src="${hero.url}" width="${hero.w}" height="${hero.h}" style="border-radius:16px;display:block">`);
+    }
+    const r8 = resto.slice(0, 8);
+    for (let i = 0; i < r8.length; i += 4){
+      const fila = r8.slice(i, i + 4), k = fila.length, tw = (PRW - 6 * (k - 1)) / k, thh = Math.min(tw * .8, 220);
+      const th = (await Promise.all(fila.map(f => imgCaja(f, tw, thh, true)))).filter(Boolean);
+      B.push(`<div class="thumbs" style="grid-template-columns:repeat(${th.length || 1},1fr)">${th.map(t => `<img src="${t.url}" width="${t.w}" height="${t.h}">`).join("")}</div>`);
+    }
+  }
+  if (id.resumen) B.push(`<p class="resu">${esc(id.resumen)}</p>`);
+  const obs = Object.entries(h.obs || {}).filter(([, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => [OBS.find(o => o[0] === k)?.[1] || k, Array.isArray(v) ? v.join(", ") : v]);
+  const datos = `<div><h3>Datos del hallazgo</h3><dl><dt>Fecha</dt><dd>${esc(fmtF(h.fecha))}</dd>${h.lugar ? `<dt>Lugar</dt><dd>${esc(h.lugar)}</dd>` : ""}${h.lat != null ? `<dt>Coordenadas</dt><dd>${h.lat.toFixed(5)}, ${h.lon.toFixed(5)}<br><span class="muted small">Enlace a Google Maps al final</span></dd>` : `<dt>Ubicación</dt><dd class="muted">Sin coordenadas</dd>`}${obs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}<dt>Estado</dt><dd>${esc({abierta:"Abierta", confirmada:"Confirmada en mano", micologo:"Confirmada por micólogo", descartada:"Descartada"}[h.estado] || "Abierta")}</dd></dl></div>`;
+  const riesgo = e.riesgo ? `<div><h3 class="r">Riesgo de toxicidad</h3><div class="risk">${RIESGO.map((t, i) => `<span class="r${i} ${i === e.riesgo.nivel ? "on" : ""}">${t}</span>`).join("")}</div>${e.riesgo.texto ? `<div class="small">${esc(e.riesgo.texto)}</div>` : ""}</div>` : "<div></div>";
+  B.push(`<div class="dos">${datos}${riesgo}</div>`);
+  if (e.motivos.length && e.nivel === "ambar") B.push(`<h3 class="a">Para pasar a verde</h3><ul>${e.motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`);
+  const conf = (id.confusiones || []).map((c, i) => ({c, i})).filter(x => ["mortal","toxica"].includes(x.c.gravedad));
+  const tabla = (dif, otra, k = "peligrosa") => dif.length ? `<table><tr><th>Rasgo</th><th>Esta seta</th><th>${esc(otra)}</th></tr>${dif.map(d => `<tr><td>${esc(d.rasgo)}</td><td>${esc(d.tu_seta)}</td><td>${esc(d[k] ?? d.otra ?? d.peligrosa)}</td></tr>`).join("")}</table>` : "";
+  conf.forEach(({c, i}, n) => {
+    const pend = confPend(h, c, i), dif = Array.isArray(c.diferencias) ? c.diferencias : [];
+    B.push(`${n === 0 ? `<h3 class="r">Confusiones peligrosas</h3>` : ""}<div class="conf"><div class="hd"><span class="tag e-${c.gravedad === "mortal" ? "mortal" : "toxica"}">${c.gravedad === "mortal" ? "Mortal" : "Tóxica"}</span><b>${esc(nombreDe(c))}</b><span class="st ${pend ? "pend" : "ok"}">${pend ? "Pendiente de descartar" : (h.verif || {})["c" + i] ? "Descartada en mano" : "Descartada en fotos"}</span></div>
+      ${c.sindrome ? `<div class="sind">${esc(c.sindrome)}</div>` : ""}${tabla(dif, (nombreDe(c) || "").split(" ")[0] || "Ella")}
+      ${c.por_que ? `<div class="sind" style="padding-top:8px">${esc(c.por_que)}</div>` : ""}
+      <div class="ck"><b>Cómo descartarla en mano:</b> ${esc(c.comprobacion || c.como_descartar || "")}</div></div>`);
+  });
+  const otras = (id.candidatos || []).slice(1);
+  if (otras.length) B.push(`<h3>Otras candidatas</h3><div class="cand">${otras.map(c => { const ed = edDe(c), col = ed === "mortal" ? "#151515" : ed === "toxica" ? "#c62828" : ed === "precaucion" || ed === "sin_valor" ? "#d69a05" : "#2f8f5b"; return `<div class="r"><div><i>${esc(nombreDe(c))}</i> ${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}${c.porque ? `<div class="small muted">${esc(c.porque)}</div>` : ""}</div><div class="p">${Math.round(+c.prob || 0)} %</div><div class="b"><span style="width:${Math.max(0, Math.min(100, +c.prob || 0))}%;background:${col}"></span></div></div>`; }).join("")}</div>`);
+  const cmps = (Array.isArray(h.comparaciones) ? h.comparaciones : []).flatMap(c => c.tipo === "similares" ? (c.similares || []) : [c]);
+  cmps.forEach((c, n) => {
+    const s = c.especie || c, pc = c.compatibilidad ?? c.parecido, ed = s.id && CATM[s.id] ? CATM[s.id].e : s.comestibilidad;
+    B.push(`${n === 0 ? `<h3>Comparaciones</h3>` : ""}<div class="conf"><div class="hd">${ed ? `<span class="tag e-${esc(ed)}">${esc(ED[ed] || ed)}</span>` : ""}<b>${esc(s.nombre || "")}</b>${pc != null ? `<span class="st neu">${c.compatibilidad != null ? "Compatible" : "Parecido"} ${Math.round(+pc)} %</span>` : ""}</div>
+      ${s.comun || s.sindrome ? `<div class="sind">${esc([s.comun, s.sindrome].filter(Boolean).join(" · "))}</div>` : ""}${c.conclusion ? `<div class="sind" style="color:#17201a">${esc(c.conclusion)}</div>` : ""}
+      ${tabla(Array.isArray(c.diferencias) ? c.diferencias : [], (s.nombre || "").split(" ")[0] || "Otra", "otra")}
+      ${c.comprobacion || c.clave ? `<div class="ck"><b>Para separarlas en mano:</b> ${esc(c.comprobacion || c.clave)}</div>` : ""}</div>`);
+  });
+  if (ficha) B.push(`<h3>Ficha de la especie</h3><dl><dt>Nombres</dt><dd><i>${esc(ficha.n)}</i> · ${esc(ficha.c)}</dd><dt>Comestibilidad</dt><dd>${esc(ED[ficha.e])}</dd><dt>Rasgos clave</dt><dd>${esc(ficha.k)}</dd><dt>Hábitat</dt><dd>${esc(ficha.h)}</dd><dt>Temporada</dt><dd>${esc(ficha.t)}</dd><dt>Esporada</dt><dd>${esc(ficha.es)}</dd>${ficha.x.length ? `<dt>Se confunde con</dt><dd>${ficha.x.map(x => CATM[x] ? `${esc(CATM[x].n)} (${esc(ED[CATM[x].e].toLowerCase())})` : "").filter(Boolean).join("; ")}</dd>` : ""}</dl>`);
+  if (id.consumo) B.push(`<h3>Preparación</h3><p class="resu" style="font-size:15px">${esc(id.consumo)}</p>`);
+  (h.chat || []).slice(-6).forEach((m, n) => B.push(`${n === 0 ? `<h3>Preguntas y respuestas</h3>` : ""}<div class="qa"><div class="q">${esc(m.q)}</div><div class="a">${esc(m.a)}</div></div>`));
+  B.push(`<div class="pie">Identificación por fotografía hecha con Claude: no sustituye la confirmación en mano. Ficha generada el ${esc(fmtF(new Date().toISOString()))}.<br><b>Intoxicación:</b> 112 · Servicio de Información Toxicológica 24 h, 91 562 04 20.</div>`);
+  return B;
+}
+async function fichaPDF(h){
+  if (!window.jspdf) await cargar("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  if (!window.html2canvas) await cargar("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  try { await document.fonts.ready; } catch(e){}
+  const {jsPDF} = window.jspdf, d = new jsPDF({unit:"px", format:[794, 1123], hotfixes:["px_scaling"], compress:true});
+  const PW = 794, PH = 1123, MX = 40, MT = 40, MB = 56;
+  const st = document.createElement("style"); st.textContent = PRCSS; document.head.appendChild(st);
+  const cont = document.createElement("div"); cont.className = "pr"; document.body.appendChild(cont);
+  let y = MT, pag = 1;
+  const e = evaluar(h), top = e.top;
+  const pie = () => { d.setFont("helvetica", "normal"); d.setFontSize(10); d.setTextColor(125, 138, 129); d.text(lat1(`Setas de campo · ${top ? nombreDe(top) : "hallazgo"} · ${fmtF(h.fecha)}`), MX, PH - 24); d.text(String(pag), PW - MX, PH - 24, {align:"right"}); };
+  try {
+    for (const html of await bloquesFicha(h)){
+      const b = document.createElement("div"); b.className = "blk"; b.innerHTML = html; cont.appendChild(b);
+      await Promise.all([...b.querySelectorAll("img")].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+      const cv = await window.html2canvas(b, {scale:2, backgroundColor:"#ffffff", logging:false, useCORS:true});
+      const bh = cv.height / 2;
+      const img = cv.toDataURL("image/jpeg", .9);
+      if (y + bh > PH - MB && y > MT){ pie(); d.addPage([794, 1123]); pag++; y = MT; }
+      if (bh > PH - MT - MB){
+        // Bloque más alto que una página: se trocea.
+        let off = 0;
+        while (off < bh){
+          const h1 = Math.min(PH - MB - y, bh - off), c2 = document.createElement("canvas"); c2.width = cv.width; c2.height = Math.round(h1 * 2);
+          c2.getContext("2d").drawImage(cv, 0, Math.round(off * 2), cv.width, Math.round(h1 * 2), 0, 0, cv.width, Math.round(h1 * 2));
+          d.addImage(c2.toDataURL("image/jpeg", .9), "JPEG", MX, y, PRW, h1); off += h1; y += h1;
+          if (off < bh){ pie(); d.addPage([794, 1123]); pag++; y = MT; }
+        }
+      } else { d.addImage(img, "JPEG", MX, y, PRW, bh); y += bh; }
+      b.remove();
+    }
+    // Enlaces activos al final
+    const links = [];
+    if (h.lat != null) links.push(["Ver el sitio en Google Maps", `https://www.google.com/maps?q=${h.lat},${h.lon}`]);
+    if (top) links.push([`Fotos de referencia de ${nombreDe(top).split(" / ")[0]}`, `${GH}especie.html#${encodeURIComponent(nombreDe(top).split(" / ")[0])}`]);
+    if (APP_URL.startsWith("https://")) links.push(["Abrir en la aplicación Setas de campo", APP_URL]);
+    if (links.length){
+      if (y + 24 * links.length + 10 > PH - MB){ pie(); d.addPage([794, 1123]); pag++; y = MT; }
+      y += 14; d.setFont("helvetica", "bold"); d.setFontSize(13); d.setTextColor(31, 77, 58);
+      links.forEach(([t, u]) => { d.textWithLink(lat1("› " + t), MX, y, {url:u}); y += 24; });
+    }
+    pie();
+    return d.output("blob");
+  } finally { cont.remove(); st.remove(); }
+}
 const nombreArchivo = h => `${(h.fecha || "").slice(0, 10)} ${tituloDe(h)}${h.lugar ? " - " + h.lugar : ""}`.replace(/[\\/:*?"<>|]/g, "").slice(0, 120);
 function listo(h, pdf, aviso){
   const b = $("#busy"); $("#busyTxt").innerHTML = `<div style="font-size:18px;margin-bottom:10px">Ficha lista</div>
@@ -1403,7 +1589,7 @@ async function fichaYArchivo(id){
   const h = get(id); if (!h) return;
   let pdf;
   try { busy("Componiendo la ficha en PDF…"); pdf = await fichaPDF(h); }
-  catch(e){ busy(); toast("No se pudo componer el PDF. Prueba otra vez.", 4500); return; }
+  catch(e){ try { pdf = await fichaPDFSimple(h); } catch(e2){ busy(); toast("No se pudo componer el PDF. Prueba otra vez.", 4500); return; } }
   let aviso = "";
   if (soyDueno && mcp){
     try { await archivarDrive(id, pdf); }
